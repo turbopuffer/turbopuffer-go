@@ -2686,6 +2686,8 @@ type NamespaceExplainQueryParams struct {
 	IncludeAttributes IncludeAttributesParam `json:"include_attributes,omitzero"`
 	// Limits the documents returned by a query.
 	Limit LimitParam `json:"limit,omitzero"`
+	// Alias of `rank_by`. Only one of the two can be set.
+	OrderBy any `json:"order_by,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy any `json:"rank_by,omitzero"`
 	// The encoding to use for vectors in the response.
@@ -2867,6 +2869,8 @@ type NamespaceMultiQueryParamsQuery struct {
 	IncludeAttributes IncludeAttributesParam `json:"include_attributes,omitzero"`
 	// Limits the documents returned by a query.
 	Limit LimitParam `json:"limit,omitzero"`
+	// Alias of `rank_by`. Only one of the two can be set.
+	OrderBy any `json:"order_by,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy any `json:"rank_by,omitzero"`
 	paramObj
@@ -3014,6 +3018,8 @@ type NamespaceQueryParams struct {
 	IncludeAttributes IncludeAttributesParam `json:"include_attributes,omitzero"`
 	// Limits the documents returned by a query.
 	Limit LimitParam `json:"limit,omitzero"`
+	// Alias of `rank_by`. Only one of the two can be set.
+	OrderBy any `json:"order_by,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy any `json:"rank_by,omitzero"`
 	// Rerank retrieved candidates with a model.
