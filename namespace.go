@@ -197,6 +197,23 @@ func (r *NamespaceService) Query(ctx context.Context, params NamespaceQueryParam
 	return res, err
 }
 
+// Optimize a namespace for a read-only workload.
+func (r *NamespaceService) ReadOnlyOptimize(ctx context.Context, body NamespaceReadOnlyOptimizeParams, opts ...option.RequestOption) (res *ReadOnlyOptimizeResponse, err error) {
+	opts = slices.Concat(r.Options, opts)
+	precfg, err := requestconfig.PreRequestOptions(opts...)
+	if err != nil {
+		return nil, err
+	}
+	requestconfig.UseDefaultParam(&body.Namespace, precfg.DefaultNamespace)
+	if body.Namespace.Value == "" {
+		err = errors.New("missing required namespace parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v2/namespaces/%s/read_only_optimize", url.PathEscape(body.Namespace.Value))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
+	return res, err
+}
+
 // Evaluate recall.
 func (r *NamespaceService) Recall(ctx context.Context, params NamespaceRecallParams, opts ...option.RequestOption) (res *NamespaceRecallResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
@@ -1862,6 +1879,41 @@ func (r *QueryPerformance) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The response to a successful read-only optimize request.
+type ReadOnlyOptimizeResponse struct {
+	// The billing information for a write request.
+	Billing WriteBilling `json:"billing" api:"required"`
+	// `OK` if the namespace is optimized for a read-only workload, or `ACCEPTED` if
+	// the optimization is in progress.
+	//
+	// Any of "OK", "ACCEPTED".
+	Status  ReadOnlyOptimizeResponseStatus `json:"status" api:"required"`
+	Message string                         `json:"message"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Billing     respjson.Field
+		Status      respjson.Field
+		Message     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r ReadOnlyOptimizeResponse) RawJSON() string { return r.JSON.raw }
+func (r *ReadOnlyOptimizeResponse) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// `OK` if the namespace is optimized for a read-only workload, or `ACCEPTED` if
+// the optimization is in progress.
+type ReadOnlyOptimizeResponseStatus string
+
+const (
+	ReadOnlyOptimizeResponseStatusOk       ReadOnlyOptimizeResponseStatus = "OK"
+	ReadOnlyOptimizeResponseStatusAccepted ReadOnlyOptimizeResponseStatus = "ACCEPTED"
+)
+
 // Limits the total number of reranked documents returned.
 //
 // The property Total is required.
@@ -3127,6 +3179,11 @@ func (r NamespaceQueryParamsConsistencyEventual) MarshalJSON() (data []byte, err
 }
 func (r *NamespaceQueryParamsConsistencyEventual) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+type NamespaceReadOnlyOptimizeParams struct {
+	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
+	paramObj
 }
 
 type NamespaceRecallParams struct {
