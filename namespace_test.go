@@ -180,6 +180,33 @@ func TestNamespaceHintCacheWarm(t *testing.T) {
 	}
 }
 
+func TestNamespaceListOperationsWithOptionalParams(t *testing.T) {
+	t.Skip("Mock server tests are disabled")
+	baseURL := "http://localhost:4010"
+	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
+		baseURL = envURL
+	}
+	if !testutil.CheckTestServer(t, baseURL) {
+		return
+	}
+	client := turbopuffer.NewClient(
+		option.WithBaseURL(baseURL),
+		option.WithAPIKey("tpuf_A1..."),
+	)
+	_, err := client.Namespaces.ListOperations(context.TODO(), turbopuffer.NamespaceListOperationsParams{
+		Namespace: turbopuffer.String("namespace"),
+		Cursor:    turbopuffer.String("cursor"),
+		PageSize:  turbopuffer.Int(1),
+	})
+	if err != nil {
+		var apierr *turbopuffer.Error
+		if errors.As(err, &apierr) {
+			t.Log(string(apierr.DumpRequest(true)))
+		}
+		t.Fatalf("err should be nil: %s", err.Error())
+	}
+}
+
 func TestNamespaceMetadata(t *testing.T) {
 	t.Skip("Mock server tests are disabled")
 	baseURL := "http://localhost:4010"
