@@ -691,17 +691,23 @@ type CopyFromNamespaceOperation struct {
 	Status string `json:"status"`
 	// This field is from variant [CopyFromNamespaceOperationRunning].
 	Progress string `json:"progress"`
+	// This field is from variant [CopyFromNamespaceOperationRunning].
+	ProgressPercent int64 `json:"progress_percent"`
+	// This field is from variant [CopyFromNamespaceOperationRunning].
+	ProgressStages map[string]int64 `json:"progress_stages"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
 	FinishTime time.Time `json:"finish_time"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
 	Result CopyFromNamespaceOperationResult `json:"result"`
 	JSON   struct {
-		StartTime  respjson.Field
-		Status     respjson.Field
-		Progress   respjson.Field
-		FinishTime respjson.Field
-		Result     respjson.Field
-		raw        string
+		StartTime       respjson.Field
+		Status          respjson.Field
+		Progress        respjson.Field
+		ProgressPercent respjson.Field
+		ProgressStages  respjson.Field
+		FinishTime      respjson.Field
+		Result          respjson.Field
+		raw             string
 	} `json:"-"`
 }
 
@@ -758,13 +764,21 @@ type CopyFromNamespaceOperationRunning struct {
 	// A freeform description of the operation's progress. May be absent, and its
 	// format may change.
 	Progress string `json:"progress"`
+	// Percentage of work completed. May be absent.
+	ProgressPercent int64 `json:"progress_percent"`
+	// Maps each stage name to its percentage of work completed. The server emits
+	// stages in execution order. Some JSON clients may not preserve this order. May be
+	// present without progress_percent.
+	ProgressStages map[string]int64 `json:"progress_stages"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		StartTime   respjson.Field
-		Status      respjson.Field
-		Progress    respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		StartTime       respjson.Field
+		Status          respjson.Field
+		Progress        respjson.Field
+		ProgressPercent respjson.Field
+		ProgressStages  respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
 	} `json:"-"`
 }
 
