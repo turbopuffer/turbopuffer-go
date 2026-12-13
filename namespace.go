@@ -128,7 +128,7 @@ func (r *NamespaceService) HintCacheWarm(ctx context.Context, query NamespaceHin
 }
 
 // List running and recently finished asynchronous operations in a namespace,
-// oldest start time first. Requires an API key with admin permissions. Poll an
+// ordered by start time. Requires an API key with admin permissions. Poll an
 // individual operation by token for progress and results.
 func (r *NamespaceService) ListOperations(ctx context.Context, params NamespaceListOperationsParams, opts ...option.RequestOption) (res *pagination.OperationPage[OperationSummary], err error) {
 	var raw *http.Response
@@ -157,7 +157,7 @@ func (r *NamespaceService) ListOperations(ctx context.Context, params NamespaceL
 }
 
 // List running and recently finished asynchronous operations in a namespace,
-// oldest start time first. Requires an API key with admin permissions. Poll an
+// ordered by start time. Requires an API key with admin permissions. Poll an
 // individual operation by token for progress and results.
 func (r *NamespaceService) ListOperationsAutoPaging(ctx context.Context, params NamespaceListOperationsParams, opts ...option.RequestOption) *pagination.OperationPageAutoPager[OperationSummary] {
 	return pagination.NewOperationPageAutoPager(r.ListOperations(ctx, params, opts...))
@@ -1759,7 +1759,7 @@ type OperationSummary struct {
 	Token string `json:"token" api:"required"`
 	// The time at which the operation started.
 	StartTime time.Time `json:"start_time" api:"required" format:"date-time"`
-	// The last recorded status. Finished operations can have succeeded or failed.
+	// The last recorded status. Finished operations may have succeeded or failed.
 	//
 	// Any of "running", "finished".
 	Status OperationSummaryStatus `json:"status" api:"required"`
@@ -1785,7 +1785,7 @@ func (r *OperationSummary) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// The last recorded status. Finished operations can have succeeded or failed.
+// The last recorded status. Finished operations may have succeeded or failed.
 type OperationSummaryStatus string
 
 const (
