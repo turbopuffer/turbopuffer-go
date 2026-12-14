@@ -13,7 +13,7 @@ import (
 
 // A summary of a namespace.
 type NamespaceSummary struct {
-	// The namespace ID.
+	// The name of the namespace.
 	ID string `json:"id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
