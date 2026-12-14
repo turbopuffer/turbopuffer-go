@@ -1488,8 +1488,11 @@ type NamespaceMetadata struct {
 	Index NamespaceMetadataIndex `json:"index" api:"required"`
 	// The schema of the namespace.
 	Schema map[string]AttributeSchemaConfig `json:"schema" api:"required"`
-	// The timestamp when the namespace was last modified by a write operation.
+	// The timestamp of the last write or schema change to the namespace, whichever is
+	// later.
 	UpdatedAt time.Time `json:"updated_at" api:"required" format:"date-time"`
+	// The timestamp of the last write to the namespace.
+	LastWriteAt time.Time `json:"last_write_at" format:"date-time"`
 	// Configuration for namespace pinning, along with the current status of the pinned
 	// namespace.
 	Pinning NamespaceMetadataPinning `json:"pinning"`
@@ -1509,6 +1512,7 @@ type NamespaceMetadata struct {
 		Index              respjson.Field
 		Schema             respjson.Field
 		UpdatedAt          respjson.Field
+		LastWriteAt        respjson.Field
 		Pinning            respjson.Field
 		ReadOnly           respjson.Field
 		Sharding           respjson.Field
@@ -3059,7 +3063,8 @@ type NamespaceRecallParams struct {
 	// Include ground truth data (query vectors and true nearest neighbors) in the
 	// response.
 	IncludeGroundTruth param.Opt[bool] `json:"include_ground_truth,omitzero"`
-	// The number of searches to run.
+	// The number of searches to run. Ignored when `rank_by` is set, which runs one
+	// search.
 	Num param.Opt[int64] `json:"num,omitzero"`
 	// Search for `top_k` nearest neighbors.
 	TopK param.Opt[int64] `json:"top_k,omitzero"`
