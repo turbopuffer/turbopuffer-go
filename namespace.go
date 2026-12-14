@@ -57,6 +57,32 @@ func (r *NamespaceService) BranchFrom(ctx context.Context, params NamespaceBranc
 	return res, err
 }
 
+// Request cancellation of an asynchronous copy. Only `copy_from_namespace`
+// supports cancellation. Requires write access to the destination namespace. Poll
+// with the same token to check the outcome. A cancelled copy has
+// `result.error.status_code` set to 410. The copy can still succeed if it finishes
+// before cancellation takes effect. Cancellation does not undo committed writes or
+// their charges.
+func (r *NamespaceService) CancelCopyFrom(ctx context.Context, token string, body NamespaceCancelCopyFromParams, opts ...option.RequestOption) (res *CopyFromNamespaceCancellation, err error) {
+	opts = slices.Concat(r.Options, opts)
+	precfg, err := requestconfig.PreRequestOptions(opts...)
+	if err != nil {
+		return nil, err
+	}
+	requestconfig.UseDefaultParam(&body.Namespace, precfg.DefaultNamespace)
+	if body.Namespace.Value == "" {
+		err = errors.New("missing required namespace parameter")
+		return nil, err
+	}
+	if token == "" {
+		err = errors.New("missing required token parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/namespaces/%s/operations/%s?stainless_overload=cancelCopyFrom", url.PathEscape(body.Namespace.Value), url.PathEscape(token))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
+	return res, err
+}
+
 // Copy all documents from another namespace into this one.
 func (r *NamespaceService) CopyFrom(ctx context.Context, params NamespaceCopyFromParams, opts ...option.RequestOption) (res *NamespaceCopyFromResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
@@ -233,7 +259,7 @@ func (r *NamespaceService) Schema(ctx context.Context, query NamespaceSchemaPara
 
 // Start copying all documents from another namespace into this one. Returns an
 // operation token without waiting for the copy to finish. Use the token to poll
-// for progress and the result.
+// for progress and the result or to request cancellation.
 func (r *NamespaceService) StartCopyFrom(ctx context.Context, params NamespaceStartCopyFromParams, opts ...option.RequestOption) (res *NamespaceStartCopyFromResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -676,6 +702,76 @@ func (r ContainsAnyTokenFilterParams) MarshalJSON() (data []byte, err error) {
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *ContainsAnyTokenFilterParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// CopyFromNamespaceCancellation contains all possible properties and values from
+// [CopyFromNamespaceCancellationAccepted],
+// [CopyFromNamespaceCancellationFinished].
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type CopyFromNamespaceCancellation struct {
+	// This field is from variant [CopyFromNamespaceCancellationAccepted].
+	Token string `json:"token"`
+	// This field is from variant [CopyFromNamespaceCancellationFinished].
+	Status constant.Ok `json:"status"`
+	JSON   struct {
+		Token  respjson.Field
+		Status respjson.Field
+		raw    string
+	} `json:"-"`
+}
+
+func (u CopyFromNamespaceCancellation) AsAccepted() (v CopyFromNamespaceCancellationAccepted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u CopyFromNamespaceCancellation) AsFinished() (v CopyFromNamespaceCancellationFinished) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u CopyFromNamespaceCancellation) RawJSON() string { return u.JSON.raw }
+
+func (r *CopyFromNamespaceCancellation) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The cancellation request was accepted (HTTP 202).
+type CopyFromNamespaceCancellationAccepted struct {
+	// The original copy token. Use it to poll for the final result.
+	Token string `json:"token" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Token       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r CopyFromNamespaceCancellationAccepted) RawJSON() string { return r.JSON.raw }
+func (r *CopyFromNamespaceCancellationAccepted) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The copy had already finished (HTTP 200).
+type CopyFromNamespaceCancellationFinished struct {
+	// The cancellation request had no effect.
+	Status constant.Ok `json:"status" default:"OK"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Status      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r CopyFromNamespaceCancellationFinished) RawJSON() string { return r.JSON.raw }
+func (r *CopyFromNamespaceCancellationFinished) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -2542,6 +2638,11 @@ func (r NamespaceBranchFromParams) MarshalJSON() (data []byte, err error) {
 }
 func (r *NamespaceBranchFromParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+type NamespaceCancelCopyFromParams struct {
+	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
+	paramObj
 }
 
 type NamespaceCopyFromParams struct {
