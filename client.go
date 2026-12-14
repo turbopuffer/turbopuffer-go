@@ -141,7 +141,7 @@ func (r *Client) Delete(ctx context.Context, path string, params any, res any, o
 	return r.Execute(ctx, http.MethodDelete, path, params, res, opts...)
 }
 
-// List namespaces.
+// List namespaces. See https://turbopuffer.com/docs/namespaces.
 func (r *Client) Namespaces(ctx context.Context, query NamespacesParams, opts ...option.RequestOption) (res *pagination.NamespacePage[NamespaceSummary], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
@@ -159,7 +159,7 @@ func (r *Client) Namespaces(ctx context.Context, query NamespacesParams, opts ..
 	return res, nil
 }
 
-// List namespaces.
+// List namespaces. See https://turbopuffer.com/docs/namespaces.
 func (r *Client) NamespacesAutoPaging(ctx context.Context, query NamespacesParams, opts ...option.RequestOption) *pagination.NamespacePageAutoPager[NamespaceSummary] {
 	return pagination.NewNamespacePageAutoPager(r.Namespaces(ctx, query, opts...))
 }
