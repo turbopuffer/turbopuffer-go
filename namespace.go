@@ -54,6 +54,15 @@ func (r *NamespaceService) BranchFrom(ctx context.Context, params NamespaceBranc
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s?stainless_overload=branchFrom", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceBranchFromParams) beforeSend() NamespaceBranchFromParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceBranchFromParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -72,6 +81,15 @@ func (r *NamespaceService) CopyFrom(ctx context.Context, params NamespaceCopyFro
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s?stainless_overload=copyFrom", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceCopyFromParams) beforeSend() NamespaceCopyFromParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceCopyFromParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -107,6 +125,15 @@ func (r *NamespaceService) ExplainQuery(ctx context.Context, params NamespaceExp
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s/explain_query", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceExplainQueryParams) beforeSend() NamespaceExplainQueryParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceExplainQueryParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -161,6 +188,15 @@ func (r *NamespaceService) MultiQuery(ctx context.Context, params NamespaceMulti
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s/query?stainless_overload=multiQuery", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceMultiQueryParams) beforeSend() NamespaceMultiQueryParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceMultiQueryParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -201,6 +237,13 @@ func (r *NamespaceService) Query(ctx context.Context, params NamespaceQueryParam
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s/query", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceQueryParams) beforeSend() NamespaceQueryParams
+	if hook, ok := any(params).(interface{ beforeSend() NamespaceQueryParams }); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -221,6 +264,13 @@ func (r *NamespaceService) Recall(ctx context.Context, params NamespaceRecallPar
 		return nil, err
 	}
 	path := fmt.Sprintf("v1/namespaces/%s/_debug/recall", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceRecallParams) beforeSend() NamespaceRecallParams
+	if hook, ok := any(params).(interface{ beforeSend() NamespaceRecallParams }); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -258,6 +308,15 @@ func (r *NamespaceService) StartCopyFrom(ctx context.Context, params NamespaceSt
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s/async?stainless_overload=startCopyFrom", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceStartCopyFromParams) beforeSend() NamespaceStartCopyFromParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceStartCopyFromParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -276,6 +335,15 @@ func (r *NamespaceService) UpdateMetadata(ctx context.Context, params NamespaceU
 		return nil, err
 	}
 	path := fmt.Sprintf("v1/namespaces/%s/metadata", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceUpdateMetadataParams) beforeSend() NamespaceUpdateMetadataParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceUpdateMetadataParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, params, &res, opts...)
 	return res, err
 }
@@ -294,6 +362,15 @@ func (r *NamespaceService) UpdateSchema(ctx context.Context, params NamespaceUpd
 		return nil, err
 	}
 	path := fmt.Sprintf("v1/namespaces/%s/schema", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceUpdateSchemaParams) beforeSend() NamespaceUpdateSchemaParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceUpdateSchemaParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -311,6 +388,13 @@ func (r *NamespaceService) Write(ctx context.Context, params NamespaceWriteParam
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceWriteParams) beforeSend() NamespaceWriteParams
+	if hook, ok := any(params).(interface{ beforeSend() NamespaceWriteParams }); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
