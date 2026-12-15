@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -13,11 +14,13 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"reflect"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/tidwall/gjson"
 	"github.com/turbopuffer/turbopuffer-go/v2/internal"
 	"github.com/turbopuffer/turbopuffer-go/v2/internal/apierror"
 	"github.com/turbopuffer/turbopuffer-go/v2/internal/apiform"
@@ -628,13 +631,56 @@ func (cfg *RequestConfig) Execute() (err error) {
 	case *[]byte:
 		*dst = contents
 	default:
-		err = json.NewDecoder(bytes.NewReader(contents)).Decode(cfg.ResponseBodyInto)
+		err = unmarshalResponseJSON(contents, cfg.ResponseBodyInto)
 		if err != nil {
 			return fmt.Errorf("error parsing response json: %w", err)
 		}
 	}
 
 	return nil
+}
+
+var jsonUnmarshalerType = reflect.TypeOf((*json.Unmarshaler)(nil)).Elem()
+
+// unmarshalResponseJSON decodes a JSON response body into dst. Response types
+// implement [json.Unmarshaler] with apijson, which parses the body itself, so
+// when dst is a *T or **T whose *T implements it, UnmarshalJSON is called
+// directly. Going through [json.Unmarshal] or [json.Decoder] would first scan
+// the whole body and copy it before handing it to UnmarshalJSON. Anything else
+// falls back to [json.Unmarshal].
+func unmarshalResponseJSON(contents []byte, dst any) error {
+	if u, ok := dst.(json.Unmarshaler); ok {
+		if !gjson.ValidBytes(contents) {
+			return errors.New("invalid JSON")
+		}
+		return u.UnmarshalJSON(contents)
+	}
+
+	v := reflect.ValueOf(dst)
+	if v.Kind() == reflect.Pointer && !v.IsNil() && v.Elem().Kind() == reflect.Pointer {
+		elemType := v.Elem().Type().Elem()
+		if reflect.PointerTo(elemType).Implements(jsonUnmarshalerType) {
+			if !gjson.ValidBytes(contents) {
+				return errors.New("invalid JSON")
+			}
+			// Like encoding/json, decode null into a nil pointer.
+			if gjson.ParseBytes(contents).Type == gjson.Null {
+				v.Elem().SetZero()
+				return nil
+			}
+			ptr := v.Elem()
+			if ptr.IsNil() {
+				ptr = reflect.New(elemType)
+			}
+			if err := ptr.Interface().(json.Unmarshaler).UnmarshalJSON(contents); err != nil {
+				return err
+			}
+			v.Elem().Set(ptr)
+			return nil
+		}
+	}
+
+	return json.Unmarshal(contents, dst)
 }
 
 func ExecuteNewRequest(ctx context.Context, method string, u string, body any, dst any, opts ...RequestOption) error {
