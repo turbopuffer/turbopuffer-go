@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -13,16 +14,19 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"reflect"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/turbopuffer/turbopuffer-go/internal"
-	"github.com/turbopuffer/turbopuffer-go/internal/apierror"
-	"github.com/turbopuffer/turbopuffer-go/internal/apiform"
-	"github.com/turbopuffer/turbopuffer-go/internal/apiquery"
-	"github.com/turbopuffer/turbopuffer-go/packages/param"
+	"github.com/tidwall/gjson"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/apierror"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/apiform"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/apiquery"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/observer"
+	"github.com/turbopuffer/turbopuffer-go/v2/packages/param"
 )
 
 func getDefaultHeaders() map[string]string {
@@ -107,6 +111,7 @@ func SubstituteServerVariables(templateURL *url.URL, cfg *RequestConfig) (*url.U
 }
 
 func NewRequestConfig(ctx context.Context, method string, u string, body any, dst any, opts ...RequestOption) (*RequestConfig, error) {
+	prep := requestPrep{url: u, start: time.Now()}
 	var reader io.Reader
 
 	contentType := "application/json"
@@ -140,7 +145,13 @@ func NewRequestConfig(ctx context.Context, method string, u string, body any, ds
 		}
 		params := q.Encode()
 		if params != "" {
-			u = u + "?" + params
+			parsed, _ := url.Parse(u)
+			if parsed.RawQuery != "" {
+				parsed.RawQuery = parsed.RawQuery + "&" + params
+				u = parsed.String()
+			} else {
+				u = u + "?" + params
+			}
 		}
 	}
 	if body, ok := body.([]byte); ok {
@@ -162,6 +173,9 @@ func NewRequestConfig(ctx context.Context, method string, u string, body any, ds
 			return nil, err
 		}
 		reader = buf
+	}
+	if reader != nil {
+		prep.serializeBegin, prep.serializeEnd = prep.start, time.Now()
 	}
 
 	req, err := http.NewRequestWithContext(ctx, method, u, nil)
@@ -191,6 +205,7 @@ func NewRequestConfig(ctx context.Context, method string, u string, body any, ds
 		Compression: false,
 	}
 	cfg.ResponseBodyInto = dst
+	cfg.prep = prep
 	err = cfg.Apply(opts...)
 	if err != nil {
 		return nil, err
@@ -270,6 +285,9 @@ type RequestConfig struct {
 	// given address
 	ResponseInto **http.Response
 	Body         io.Reader
+	// RequestObserver observes the request, such as to record its timings.
+	RequestObserver observer.RequestObserver
+	prep            requestPrep
 }
 
 // middleware is exactly the same type as the Middleware type found in the [option] package,
@@ -425,6 +443,11 @@ func retryDelay(res *http.Response, retryCount int) time.Duration {
 }
 
 func (cfg *RequestConfig) Execute() (err error) {
+	obs := startObservation(cfg)
+	if obs != nil {
+		defer func() { obs.finish(err) }()
+	}
+
 	if cfg.BaseURL == nil {
 		if cfg.DefaultBaseURL != nil {
 			cfg.BaseURL = cfg.DefaultBaseURL
@@ -465,6 +488,7 @@ func (cfg *RequestConfig) Execute() (err error) {
 	if cfg.CustomHTTPDoer != nil {
 		handler = cfg.CustomHTTPDoer.Do
 	}
+	handler = obs.traced(handler)
 	for i := len(cfg.Middlewares) - 1; i >= 0; i -= 1 {
 		handler = applyMiddleware(cfg.Middlewares[i], handler)
 	}
@@ -475,7 +499,7 @@ func (cfg *RequestConfig) Execute() (err error) {
 	var res *http.Response
 	var cancel context.CancelFunc
 	for retryCount := 0; retryCount <= cfg.MaxRetries; retryCount += 1 {
-		ctx := cfg.Request.Context()
+		ctx := obs.startAttempt(cfg.Request.Context(), retryCount)
 		if cfg.RequestTimeout != time.Duration(0) && isBeforeContextDeadline(time.Now().Add(cfg.RequestTimeout), ctx) {
 			ctx, cancel = context.WithTimeout(ctx, cfg.RequestTimeout)
 			defer func() {
@@ -491,7 +515,9 @@ func (cfg *RequestConfig) Execute() (err error) {
 			req.Header.Set("X-Stainless-Retry-Count", strconv.Itoa(retryCount))
 		}
 
+		obs.attemptBegin(req)
 		res, err = handler(req)
+		obs.attemptEnd(res, err)
 		if ctx != nil && ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -514,10 +540,14 @@ func (cfg *RequestConfig) Execute() (err error) {
 
 		// Close the response body before retrying to prevent connection leaks
 		if res != nil && res.Body != nil {
-			res.Body.Close()
+			_ = res.Body.Close()
 		}
 
-		time.Sleep(retryDelay(res, retryCount))
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(retryDelay(res, retryCount)):
+		}
 	}
 
 	// Save *http.Response if it is requested to, even if there was an error making the request. This is
@@ -538,10 +568,11 @@ func (cfg *RequestConfig) Execute() (err error) {
 
 	if res.StatusCode >= 400 {
 		contents, err := io.ReadAll(res.Body)
-		res.Body.Close()
+		_ = res.Body.Close()
 		if err != nil {
 			return err
 		}
+		obs.bodyRead()
 
 		// If there is an APIError, re-populate the response body so that debugging
 		// utilities can conveniently dump the response without issue.
@@ -578,10 +609,12 @@ func (cfg *RequestConfig) Execute() (err error) {
 	}
 
 	contents, err := io.ReadAll(res.Body)
-	res.Body.Close()
+	_ = res.Body.Close()
 	if err != nil {
 		return fmt.Errorf("error reading response body: %w", err)
 	}
+	obs.bodyRead()
+	obs.decodeBegin()
 
 	// If we are not json, return plaintext
 	contentType := res.Header.Get("content-type")
@@ -607,13 +640,56 @@ func (cfg *RequestConfig) Execute() (err error) {
 	case *[]byte:
 		*dst = contents
 	default:
-		err = json.NewDecoder(bytes.NewReader(contents)).Decode(cfg.ResponseBodyInto)
+		err = unmarshalResponseJSON(contents, cfg.ResponseBodyInto)
 		if err != nil {
 			return fmt.Errorf("error parsing response json: %w", err)
 		}
 	}
 
 	return nil
+}
+
+var jsonUnmarshalerType = reflect.TypeOf((*json.Unmarshaler)(nil)).Elem()
+
+// unmarshalResponseJSON decodes a JSON response body into dst. Response types
+// implement [json.Unmarshaler] with apijson, which parses the body itself, so
+// when dst is a *T or **T whose *T implements it, UnmarshalJSON is called
+// directly. Going through [json.Unmarshal] or [json.Decoder] would first scan
+// the whole body and copy it before handing it to UnmarshalJSON. Anything else
+// falls back to [json.Unmarshal].
+func unmarshalResponseJSON(contents []byte, dst any) error {
+	if u, ok := dst.(json.Unmarshaler); ok {
+		if !gjson.ValidBytes(contents) {
+			return errors.New("invalid JSON")
+		}
+		return u.UnmarshalJSON(contents)
+	}
+
+	v := reflect.ValueOf(dst)
+	if v.Kind() == reflect.Pointer && !v.IsNil() && v.Elem().Kind() == reflect.Pointer {
+		elemType := v.Elem().Type().Elem()
+		if reflect.PointerTo(elemType).Implements(jsonUnmarshalerType) {
+			if !gjson.ValidBytes(contents) {
+				return errors.New("invalid JSON")
+			}
+			// Like encoding/json, decode null into a nil pointer.
+			if gjson.ParseBytes(contents).Type == gjson.Null {
+				v.Elem().SetZero()
+				return nil
+			}
+			ptr := v.Elem()
+			if ptr.IsNil() {
+				ptr = reflect.New(elemType)
+			}
+			if err := ptr.Interface().(json.Unmarshaler).UnmarshalJSON(contents); err != nil {
+				return err
+			}
+			v.Elem().Set(ptr)
+			return nil
+		}
+	}
+
+	return json.Unmarshal(contents, dst)
 }
 
 func ExecuteNewRequest(ctx context.Context, method string, u string, body any, dst any, opts ...RequestOption) error {
@@ -644,6 +720,8 @@ func (cfg *RequestConfig) Clone(ctx context.Context) *RequestConfig {
 		BaseURL:          cfg.BaseURL,
 		HTTPClient:       cfg.HTTPClient,
 		Middlewares:      cfg.Middlewares,
+		RequestObserver:  cfg.RequestObserver,
+		prep:             requestPrep{url: cfg.prep.url},
 		APIKey:           cfg.APIKey,
 		Region:           cfg.Region,
 		DefaultNamespace: cfg.DefaultNamespace,

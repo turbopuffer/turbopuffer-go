@@ -2,30 +2,21 @@
 
 <!-- x-release-please-start-version -->
 
-<a href="https://pkg.go.dev/github.com/turbopuffer/turbopuffer-go"><img src="https://pkg.go.dev/badge/github.com/turbopuffer/turbopuffer-go.svg" alt="Go Reference" align="right"></a>
+<a href="https://pkg.go.dev/github.com/turbopuffer/turbopuffer-go/v2"><img src="https://pkg.go.dev/badge/github.com/turbopuffer/turbopuffer-go.svg" alt="Go Reference" align="right"></a>
 
 <!-- x-release-please-end -->
 
-The turbopuffer Go library provides convenient access to the [turbopuffer HTTP API](https://turbopuffer.com/docs)
+The turbopuffer Go library provides convenient access to the [turbopuffer HTTP API](https://turbopuffer.com/docs/api-overview)
 from applications written in Go.
 
 It is generated with [Stainless](https://www.stainless.com/).
 
 ## Documentation
 
-The HTTP API documentation can be found at [turbopuffer.com/docs](https://turbopuffer.com/docs/auth).
+The HTTP API documentation can be found at [turbopuffer.com/docs/api-overview](https://turbopuffer.com/docs/api-overview).
 
 The full API of this library can be found at
 <https://pkg.go.dev/github.com/turbopuffer/turbopuffer-go>.
-
-## MCP Server
-
-Use the Turbopuffer MCP Server to enable AI assistants to interact with this API, allowing them to explore endpoints, make test requests, and use documentation to help integrate this SDK into your application.
-
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en-US/install-mcp?name=%40turbopuffer%2Fturbopuffer-mcp&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB0dXJib3B1ZmZlci90dXJib3B1ZmZlci1tY3AiXSwiZW52Ijp7IlRVUkJPUFVGRkVSX0FQSV9LRVkiOiJ0cHVmX0ExLi4uIiwiVFVSQk9QVUZGRVJfUkVHSU9OIjoiZ2NwLXVzLWNlbnRyYWwxIiwiVFVSQk9QVUZGRVJfREVGQVVMVF9OQU1FU1BBQ0UiOiJNeSBEZWZhdWx0IE5hbWVzcGFjZSJ9fQ)
-[![Install in VS Code](https://img.shields.io/badge/_-Add_to_VS_Code-blue?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggZmlsbD0iI0VFRSIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMzAuMjM1IDM5Ljg4NGEyLjQ5MSAyLjQ5MSAwIDAgMS0xLjc4MS0uNzNMMTIuNyAyNC43OGwtMy40NiAyLjYyNC0zLjQwNiAyLjU4MmExLjY2NSAxLjY2NSAwIDAgMS0xLjA4Mi4zMzggMS42NjQgMS42NjQgMCAwIDEtMS4wNDYtLjQzMWwtMi4yLTJhMS42NjYgMS42NjYgMCAwIDEgMC0yLjQ2M0w3LjQ1OCAyMCA0LjY3IDE3LjQ1MyAxLjUwNyAxNC41N2ExLjY2NSAxLjY2NSAwIDAgMSAwLTIuNDYzbDIuMi0yYTEuNjY1IDEuNjY1IDAgMCAxIDIuMTMtLjA5N2w2Ljg2MyA1LjIwOUwyOC40NTIuODQ0YTIuNDg4IDIuNDg4IDAgMCAxIDEuODQxLS43MjljLjM1MS4wMDkuNjk5LjA5MSAxLjAxOS4yNDVsOC4yMzYgMy45NjFhMi41IDIuNSAwIDAgMSAxLjQxNSAyLjI1M3YuMDk5LS4wNDVWMzMuMzd2LS4wNDUuMDk1YTIuNTAxIDIuNTAxIDAgMCAxLTEuNDE2IDIuMjU3bC04LjIzNSAzLjk2MWEyLjQ5MiAyLjQ5MiAwIDAgMS0xLjA3Ny4yNDZabS43MTYtMjguOTQ3LTExLjk0OCA5LjA2MiAxMS45NTIgOS4wNjUtLjAwNC0xOC4xMjdaIi8+PC9zdmc+)](https://vscode.stainless.com/mcp/%7B%22name%22%3A%22%40turbopuffer%2Fturbopuffer-mcp%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22%40turbopuffer%2Fturbopuffer-mcp%22%5D%2C%22env%22%3A%7B%22TURBOPUFFER_API_KEY%22%3A%22tpuf_A1...%22%2C%22TURBOPUFFER_REGION%22%3A%22gcp-us-central1%22%2C%22TURBOPUFFER_DEFAULT_NAMESPACE%22%3A%22My%20Default%20Namespace%22%7D%7D)
-
-> Note: You may need to set environment variables in your MCP client.
 
 ## Installation
 
@@ -33,7 +24,7 @@ Use the Turbopuffer MCP Server to enable AI assistants to interact with this API
 
 ```go
 import (
-	"github.com/turbopuffer/turbopuffer-go" // imported as turbopuffer
+	"github.com/turbopuffer/turbopuffer-go/v2" // imported as turbopuffer
 )
 ```
 
@@ -44,7 +35,7 @@ Or to pin the version:
 <!-- x-release-please-start-version -->
 
 ```sh
-go get -u 'github.com/turbopuffer/turbopuffer-go@v1.12.2'
+go get -u 'github.com/turbopuffer/turbopuffer-go/v2@v2.10.0'
 ```
 
 <!-- x-release-please-end -->
@@ -63,8 +54,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/turbopuffer/turbopuffer-go"
-	"github.com/turbopuffer/turbopuffer-go/option"
+	"github.com/turbopuffer/turbopuffer-go/v2"
+	"github.com/turbopuffer/turbopuffer-go/v2/option"
 )
 
 func main() {
@@ -80,7 +71,7 @@ func main() {
 	queryRes, err := ns.Query(
 		ctx,
 		turbopuffer.NamespaceQueryParams{
-			RankBy: turbopuffer.NewRankByVector("vector", []float32{0.1, 0.2}),
+			RankBy: turbopuffer.NewRankByAnn("vector", []float32{0.1, 0.2}),
 			TopK:   turbopuffer.Int(10),
 			Filters: turbopuffer.NewFilterAnd([]turbopuffer.Filter{
 				turbopuffer.NewFilterEq("name", "foo"),
@@ -121,7 +112,7 @@ func main() {
 The turbopuffer library uses the [`omitzero`](https://tip.golang.org/doc/go1.24#encodingjsonpkgencodingjson)
 semantics from the Go 1.24+ `encoding/json` release for request fields.
 
-Required primitive fields (`int64`, `string`, etc.) feature the tag <code>\`json:"...,required"\`</code>. These
+Required primitive fields (`int64`, `string`, etc.) feature the tag <code>\`api:"required"\`</code>. These
 fields are always serialized, even their zero values.
 
 Optional primitive types are wrapped in a `param.Opt[T]`. These fields can be set with the provided constructors, `turbopuffer.String(string)`, `turbopuffer.Int(int64)`, etc.
@@ -272,7 +263,7 @@ object variants.
 To convert it to a variant use the `.AsFooVariant()` method or the `.AsAny()` method if present.
 
 If a response value union contains primitive values, primitive fields will be alongside
-the properties but prefixed with `Of` and feature the tag `json:"...,inline"`.
+the properties and feature the tag `json:"...,inline"`.
 
 ```go
 type Animal struct {
@@ -460,6 +451,20 @@ client := turbopuffer.NewClient(
 	option.WithCompression(true),
 )
 ```
+
+### Client telemetry
+
+The client can report its own request timings to turbopuffer to help diagnose latency between your application and the API. Telemetry is disabled by default. To enable it, set the `TURBOPUFFER_TELEMETRY` environment variable to `1`, or use `option.WithTelemetry`:
+
+```go
+client := turbopuffer.NewClient(
+	option.WithTelemetry(true),
+)
+```
+
+`option.WithTelemetry(false)` disables telemetry even when the environment variable is set.
+
+When enabled, timings for completed requests are attached to subsequent requests in the `X-turbopuffer-Client-Telemetry` header, so no additional requests are made. Each record contains the request's method and path with the namespace name removed, its status code, retry count, whether it reused an existing connection, and client-side durations (serialization, waiting for a free connection, connecting, sending, waiting for the response, reading the response body, and deserialization). Request and response bodies and API keys are never included. turbopuffer may ask the client to record only a sample of requests.
 
 ### Accessing raw response data (e.g. response headers)
 

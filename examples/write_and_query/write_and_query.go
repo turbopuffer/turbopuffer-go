@@ -10,9 +10,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/turbopuffer/turbopuffer-go"
-	"github.com/turbopuffer/turbopuffer-go/option"
-	"github.com/turbopuffer/turbopuffer-go/packages/respjson"
+	"github.com/turbopuffer/turbopuffer-go/v2"
+	"github.com/turbopuffer/turbopuffer-go/v2/option"
+	"github.com/turbopuffer/turbopuffer-go/v2/packages/respjson"
 )
 
 func main() {
@@ -49,10 +49,10 @@ func main() {
 					"age":    28,
 				},
 			},
-			Schema: map[string]turbopuffer.AttributeSchemaConfigParam{
-				"id":   {Type: turbopuffer.AttributeType("uuid")},
-				"name": {Type: turbopuffer.AttributeType("string"), Filterable: turbopuffer.Bool(true)},
-				"age":  {Type: turbopuffer.AttributeType("uint")},
+			Schema: map[string]turbopuffer.AttributeSchemaParam{
+				"id":   turbopuffer.AttributeSchemaParamAttributeSchemaConfig("uuid"),
+				"name": {AttributeSchemaConfig: &turbopuffer.AttributeSchemaConfigParam{Type: "string", Filterable: turbopuffer.Bool(true)}},
+				"age":  turbopuffer.AttributeSchemaParamAttributeSchemaConfig("uint"),
 			},
 			DistanceMetric: turbopuffer.DistanceMetricCosineDistance,
 		})
@@ -65,7 +65,7 @@ func main() {
 	// Do a vector query.
 	{
 		res, err := namespace.Query(ctx, turbopuffer.NamespaceQueryParams{
-			RankBy:            turbopuffer.NewRankByVector("vector", []float32{3.0, 4.0, 5.0}),
+			RankBy:            turbopuffer.NewRankByAnn("vector", []float32{3.0, 4.0, 5.0}),
 			TopK:              turbopuffer.Int(10),
 			IncludeAttributes: turbopuffer.IncludeAttributesParam{Bool: turbopuffer.Bool(true)},
 			Filters: turbopuffer.NewFilterAnd([]turbopuffer.Filter{

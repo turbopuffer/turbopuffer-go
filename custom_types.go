@@ -2,7 +2,7 @@
 
 package turbopuffer
 
-import shimjson "github.com/turbopuffer/turbopuffer-go/internal/encoding/json"
+import shimjson "github.com/turbopuffer/turbopuffer-go/v2/internal/encoding/json"
 
 type AggregateBy interface {
 	sealed_AggregateBy()
@@ -45,7 +45,147 @@ type Expr interface {
 	sealed_Expr()
 }
 
-func (v ExprRefNew) sealed_Expr() {}
+func (v ExprRefNew) sealed_Expr()                             {}
+func (v ExprEmbed) sealed_Expr()                              {}
+func (v ExprEmbedWithParams) sealed_Expr()                    {}
+func (v ExprVectorDist) sealed_Expr()                         {}
+func (v ExprHighlight) sealed_Expr()                          {}
+func (v ExprHighlightWithConfig) sealed_Expr()                {}
+func (v RankByAnn) sealed_Expr()                              {}
+func (v RankByAnnMulti) sealed_Expr()                         {}
+func (v RankByAnnExpr) sealed_Expr()                          {}
+func (v RankByKnn) sealed_Expr()                              {}
+func (v RankByKnnMulti) sealed_Expr()                         {}
+func (v RankByKnnExpr) sealed_Expr()                          {}
+func (v RankBySparseKnn) sealed_Expr()                        {}
+func (v RankByTextBM25) sealed_Expr()                         {}
+func (v RankByTextBM25Array) sealed_Expr()                    {}
+func (v RankByTextBM25WithParams) sealed_Expr()               {}
+func (v RankByTextBM25ArrayWithParams) sealed_Expr()          {}
+func (v RankByTextSum) sealed_Expr()                          {}
+func (v RankByTextMax) sealed_Expr()                          {}
+func (v RankByTextProduct) sealed_Expr()                      {}
+func (v FilterEq) sealed_Expr()                               {}
+func (v FilterNotEq) sealed_Expr()                            {}
+func (v FilterIn[T]) sealed_Expr()                            {}
+func (v FilterNotIn[T]) sealed_Expr()                         {}
+func (v FilterContains) sealed_Expr()                         {}
+func (v FilterNotContains) sealed_Expr()                      {}
+func (v FilterContainsAny[T]) sealed_Expr()                   {}
+func (v FilterNotContainsAny[T]) sealed_Expr()                {}
+func (v FilterLt) sealed_Expr()                               {}
+func (v FilterLte) sealed_Expr()                              {}
+func (v FilterGt) sealed_Expr()                               {}
+func (v FilterGte) sealed_Expr()                              {}
+func (v FilterAnyLt) sealed_Expr()                            {}
+func (v FilterAnyLte) sealed_Expr()                           {}
+func (v FilterAnyGt) sealed_Expr()                            {}
+func (v FilterAnyGte) sealed_Expr()                           {}
+func (v FilterGlob) sealed_Expr()                             {}
+func (v FilterNotGlob) sealed_Expr()                          {}
+func (v FilterIGlob) sealed_Expr()                            {}
+func (v FilterNotIGlob) sealed_Expr()                         {}
+func (v FilterRegex) sealed_Expr()                            {}
+func (v FilterFuzzy) sealed_Expr()                            {}
+func (v FilterContainsAllTokens) sealed_Expr()                {}
+func (v FilterContainsAllTokensArray) sealed_Expr()           {}
+func (v FilterContainsAllTokensWithParams) sealed_Expr()      {}
+func (v FilterContainsAllTokensArrayWithParams) sealed_Expr() {}
+func (v FilterContainsAnyToken) sealed_Expr()                 {}
+func (v FilterContainsAnyTokenArray) sealed_Expr()            {}
+func (v FilterContainsAnyTokenWithParams) sealed_Expr()       {}
+func (v FilterContainsAnyTokenArrayWithParams) sealed_Expr()  {}
+func (v FilterContainsTokenSequence) sealed_Expr()            {}
+func (v FilterContainsTokenSequenceArray) sealed_Expr()       {}
+func (v FilterNot) sealed_Expr()                              {}
+func (v FilterAnd) sealed_Expr()                              {}
+func (v FilterOr) sealed_Expr()                               {}
+func (v RankByTextAttribute) sealed_Expr()                    {}
+func (v RankByTextSaturate) sealed_Expr()                     {}
+func (v RankByTextDecay) sealed_Expr()                        {}
+func (v RankByTextDist) sealed_Expr()                         {}
+func (v RankByAttribute) sealed_Expr()                        {}
+func (v RankByAttributes) sealed_Expr()                       {}
+
+type ExprEmbed struct {
+	value string
+}
+
+func NewExprEmbed(
+	value string,
+) ExprEmbed {
+	return ExprEmbed{
+		value,
+	}
+}
+func (v ExprEmbed) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Embed",
+		v.value,
+	})
+}
+
+type ExprEmbedWithParams struct {
+	value  string
+	params EmbedParams
+}
+
+func NewExprEmbedWithParams(
+	value string,
+	params EmbedParams,
+) ExprEmbedWithParams {
+	return ExprEmbedWithParams{
+		value,
+		params,
+	}
+}
+func (v ExprEmbedWithParams) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Embed",
+		v.value,
+		v.params,
+	})
+}
+
+type ExprHighlight struct {
+	attr string
+}
+
+func NewExprHighlight(
+	attr string,
+) ExprHighlight {
+	return ExprHighlight{
+		attr,
+	}
+}
+func (v ExprHighlight) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Highlight",
+		v.attr,
+	})
+}
+
+type ExprHighlightWithConfig struct {
+	attr   string
+	config HighlightConfigParams
+}
+
+func NewExprHighlightWithConfig(
+	attr string,
+	config HighlightConfigParams,
+) ExprHighlightWithConfig {
+	return ExprHighlightWithConfig{
+		attr,
+		config,
+	}
+}
+func (v ExprHighlightWithConfig) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Highlight",
+		v.attr,
+		v.config,
+	})
+}
 
 type ExprRefNew struct {
 	refNew string
@@ -61,6 +201,28 @@ func NewExprRefNew(
 func (v ExprRefNew) MarshalJSON() ([]byte, error) {
 	return shimjson.Marshal(map[string]any{
 		"$ref_new": v.refNew,
+	})
+}
+
+type ExprVectorDist struct {
+	attr  string
+	value []float32
+}
+
+func NewExprVectorDist(
+	attr string,
+	value []float32,
+) ExprVectorDist {
+	return ExprVectorDist{
+		attr,
+		value,
+	}
+}
+func (v ExprVectorDist) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		v.attr,
+		"VectorDist",
+		v.value,
 	})
 }
 
@@ -89,6 +251,7 @@ func (v FilterNotGlob) sealed_Filter()                          {}
 func (v FilterIGlob) sealed_Filter()                            {}
 func (v FilterNotIGlob) sealed_Filter()                         {}
 func (v FilterRegex) sealed_Filter()                            {}
+func (v FilterFuzzy) sealed_Filter()                            {}
 func (v FilterContainsAllTokens) sealed_Filter()                {}
 func (v FilterContainsAllTokensArray) sealed_Filter()           {}
 func (v FilterContainsAllTokensWithParams) sealed_Filter()      {}
@@ -511,6 +674,32 @@ func (v FilterEq) MarshalJSON() ([]byte, error) {
 	})
 }
 
+type FilterFuzzy struct {
+	attr   string
+	value  string
+	params FuzzyParams
+}
+
+func NewFilterFuzzy(
+	attr string,
+	value string,
+	params FuzzyParams,
+) FilterFuzzy {
+	return FilterFuzzy{
+		attr,
+		value,
+		params,
+	}
+}
+func (v FilterFuzzy) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		v.attr,
+		"Fuzzy",
+		v.value,
+		v.params,
+	})
+}
+
 type FilterGlob struct {
 	attr  string
 	value string
@@ -855,12 +1044,71 @@ func (v FilterRegex) MarshalJSON() ([]byte, error) {
 	})
 }
 
+type GroupBy interface {
+	sealed_GroupBy()
+}
+
+func (v GroupByAttr) sealed_GroupBy() {}
+func (v GroupByExpr) sealed_GroupBy() {}
+
+type GroupByAttr string
+
+func NewGroupByAttr(value string) GroupByAttr {
+	return GroupByAttr(value)
+}
+func (v GroupByAttr) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal(string(v))
+}
+
+type GroupByExpr struct {
+	Name  string
+	Value GroupByFunction
+}
+
+func NewGroupByExpr(name string, value GroupByFunction) GroupByExpr {
+	return GroupByExpr{Name: name, Value: value}
+}
+func (v GroupByExpr) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal(map[string]any{
+		v.Name: v.Value,
+	})
+}
+
+type GroupByFunction interface {
+	sealed_GroupByFunction()
+}
+
+func (v GroupByFunctionForEachUnique) sealed_GroupByFunction() {}
+
+type GroupByFunctionForEachUnique struct {
+	attr string
+}
+
+func NewGroupByFunctionForEachUnique(
+	attr string,
+) GroupByFunctionForEachUnique {
+	return GroupByFunctionForEachUnique{
+		attr,
+	}
+}
+func (v GroupByFunctionForEachUnique) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"ForEachUnique",
+		v.attr,
+	})
+}
+
 type RankBy interface {
 	sealed_RankBy()
 }
 
-func (v RankByVector) sealed_RankBy()                           {}
+func (v RankByAnn) sealed_RankBy()                              {}
+func (v RankByAnnMulti) sealed_RankBy()                         {}
+func (v RankByAnnExpr) sealed_RankBy()                          {}
 func (v RankByKnn) sealed_RankBy()                              {}
+func (v RankByKnnMulti) sealed_RankBy()                         {}
+func (v RankByKnnExpr) sealed_RankBy()                          {}
+func (v RankBySparseKnn) sealed_RankBy()                        {}
 func (v RankByTextBM25) sealed_RankBy()                         {}
 func (v RankByTextBM25Array) sealed_RankBy()                    {}
 func (v RankByTextBM25WithParams) sealed_RankBy()               {}
@@ -889,6 +1137,7 @@ func (v FilterNotGlob) sealed_RankBy()                          {}
 func (v FilterIGlob) sealed_RankBy()                            {}
 func (v FilterNotIGlob) sealed_RankBy()                         {}
 func (v FilterRegex) sealed_RankBy()                            {}
+func (v FilterFuzzy) sealed_RankBy()                            {}
 func (v FilterContainsAllTokens) sealed_RankBy()                {}
 func (v FilterContainsAllTokensArray) sealed_RankBy()           {}
 func (v FilterContainsAllTokensWithParams) sealed_RankBy()      {}
@@ -902,8 +1151,78 @@ func (v FilterContainsTokenSequenceArray) sealed_RankBy()       {}
 func (v FilterNot) sealed_RankBy()                              {}
 func (v FilterAnd) sealed_RankBy()                              {}
 func (v FilterOr) sealed_RankBy()                               {}
+func (v RankByTextAttribute) sealed_RankBy()                    {}
+func (v RankByTextSaturate) sealed_RankBy()                     {}
+func (v RankByTextDecay) sealed_RankBy()                        {}
+func (v RankByTextDist) sealed_RankBy()                         {}
 func (v RankByAttribute) sealed_RankBy()                        {}
 func (v RankByAttributes) sealed_RankBy()                       {}
+
+type RankByAnn struct {
+	attr  string
+	value []float32
+}
+
+func NewRankByAnn(
+	attr string,
+	value []float32,
+) RankByAnn {
+	return RankByAnn{
+		attr,
+		value,
+	}
+}
+func (v RankByAnn) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		v.attr,
+		"ANN",
+		v.value,
+	})
+}
+
+type RankByAnnExpr struct {
+	attr string
+	expr Expr
+}
+
+func NewRankByAnnExpr(
+	attr string,
+	expr Expr,
+) RankByAnnExpr {
+	return RankByAnnExpr{
+		attr,
+		expr,
+	}
+}
+func (v RankByAnnExpr) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		v.attr,
+		"ANN",
+		v.expr,
+	})
+}
+
+type RankByAnnMulti struct {
+	attr  string
+	value [][]float32
+}
+
+func NewRankByAnnMulti(
+	attr string,
+	value [][]float32,
+) RankByAnnMulti {
+	return RankByAnnMulti{
+		attr,
+		value,
+	}
+}
+func (v RankByAnnMulti) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		v.attr,
+		"ANN",
+		v.value,
+	})
+}
 
 type RankByAttribute struct {
 	attr  string
@@ -956,6 +1275,72 @@ func (v RankByKnn) MarshalJSON() ([]byte, error) {
 	})
 }
 
+type RankByKnnExpr struct {
+	attr string
+	expr Expr
+}
+
+func NewRankByKnnExpr(
+	attr string,
+	expr Expr,
+) RankByKnnExpr {
+	return RankByKnnExpr{
+		attr,
+		expr,
+	}
+}
+func (v RankByKnnExpr) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		v.attr,
+		"kNN",
+		v.expr,
+	})
+}
+
+type RankByKnnMulti struct {
+	attr  string
+	value [][]float32
+}
+
+func NewRankByKnnMulti(
+	attr string,
+	value [][]float32,
+) RankByKnnMulti {
+	return RankByKnnMulti{
+		attr,
+		value,
+	}
+}
+func (v RankByKnnMulti) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		v.attr,
+		"kNN",
+		v.value,
+	})
+}
+
+type RankBySparseKnn struct {
+	attr  string
+	value map[string]float64
+}
+
+func NewRankBySparseKnn(
+	attr string,
+	value map[string]float64,
+) RankBySparseKnn {
+	return RankBySparseKnn{
+		attr,
+		value,
+	}
+}
+func (v RankBySparseKnn) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		v.attr,
+		"SparseKNN",
+		v.value,
+	})
+}
+
 type RankByText interface {
 	sealed_RankByText()
 }
@@ -988,6 +1373,7 @@ func (v FilterNotGlob) sealed_RankByText()                          {}
 func (v FilterIGlob) sealed_RankByText()                            {}
 func (v FilterNotIGlob) sealed_RankByText()                         {}
 func (v FilterRegex) sealed_RankByText()                            {}
+func (v FilterFuzzy) sealed_RankByText()                            {}
 func (v FilterContainsAllTokens) sealed_RankByText()                {}
 func (v FilterContainsAllTokensArray) sealed_RankByText()           {}
 func (v FilterContainsAllTokensWithParams) sealed_RankByText()      {}
@@ -1001,6 +1387,28 @@ func (v FilterContainsTokenSequenceArray) sealed_RankByText()       {}
 func (v FilterNot) sealed_RankByText()                              {}
 func (v FilterAnd) sealed_RankByText()                              {}
 func (v FilterOr) sealed_RankByText()                               {}
+func (v RankByTextAttribute) sealed_RankByText()                    {}
+func (v RankByTextSaturate) sealed_RankByText()                     {}
+func (v RankByTextDecay) sealed_RankByText()                        {}
+func (v RankByTextDist) sealed_RankByText()                         {}
+
+type RankByTextAttribute struct {
+	attr string
+}
+
+func NewRankByTextAttribute(
+	attr string,
+) RankByTextAttribute {
+	return RankByTextAttribute{
+		attr,
+	}
+}
+func (v RankByTextAttribute) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Attribute",
+		v.attr,
+	})
+}
 
 type RankByTextBM25 struct {
 	attr  string
@@ -1098,6 +1506,50 @@ func (v RankByTextBM25WithParams) MarshalJSON() ([]byte, error) {
 	})
 }
 
+type RankByTextDecay struct {
+	subquery RankByText
+	params   DecayParams
+}
+
+func NewRankByTextDecay(
+	subquery RankByText,
+	params DecayParams,
+) RankByTextDecay {
+	return RankByTextDecay{
+		subquery,
+		params,
+	}
+}
+func (v RankByTextDecay) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Decay",
+		v.subquery,
+		v.params,
+	})
+}
+
+type RankByTextDist struct {
+	subquery RankByText
+	origin   any
+}
+
+func NewRankByTextDist(
+	subquery RankByText,
+	origin any,
+) RankByTextDist {
+	return RankByTextDist{
+		subquery,
+		origin,
+	}
+}
+func (v RankByTextDist) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Dist",
+		v.subquery,
+		v.origin,
+	})
+}
+
 type RankByTextMax struct {
 	subqueries []RankByText
 }
@@ -1138,6 +1590,28 @@ func (v RankByTextProduct) MarshalJSON() ([]byte, error) {
 	})
 }
 
+type RankByTextSaturate struct {
+	subquery RankByText
+	params   SaturateParams
+}
+
+func NewRankByTextSaturate(
+	subquery RankByText,
+	params SaturateParams,
+) RankByTextSaturate {
+	return RankByTextSaturate{
+		subquery,
+		params,
+	}
+}
+func (v RankByTextSaturate) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Saturate",
+		v.subquery,
+		v.params,
+	})
+}
+
 type RankByTextSum struct {
 	subqueries []RankByText
 }
@@ -1156,24 +1630,51 @@ func (v RankByTextSum) MarshalJSON() ([]byte, error) {
 	})
 }
 
-type RankByVector struct {
-	attr  string
-	value []float32
+type RerankBy interface {
+	sealed_RerankBy()
 }
 
-func NewRankByVector(
-	attr string,
-	value []float32,
-) RankByVector {
-	return RankByVector{
-		attr,
-		value,
+func (v RerankByRrf) sealed_RerankBy()           {}
+func (v RerankByRrfWithParams) sealed_RerankBy() {}
+func (v RerankByModel) sealed_RerankBy()         {}
+
+type RerankByModel struct {
+	value RerankModelParams
+}
+
+func NewRerankByModel(value RerankModelParams) RerankByModel {
+	return RerankByModel{value: value}
+}
+func (v RerankByModel) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal(v.value)
+}
+
+type RerankByRrf struct {
+}
+
+func NewRerankByRrf() RerankByRrf {
+	return RerankByRrf{}
+}
+func (v RerankByRrf) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"RRF",
+	})
+}
+
+type RerankByRrfWithParams struct {
+	f1 RrfParams
+}
+
+func NewRerankByRrfWithParams(
+	f1 RrfParams,
+) RerankByRrfWithParams {
+	return RerankByRrfWithParams{
+		f1,
 	}
 }
-func (v RankByVector) MarshalJSON() ([]byte, error) {
+func (v RerankByRrfWithParams) MarshalJSON() ([]byte, error) {
 	return shimjson.Marshal([]any{
-		v.attr,
-		"ANN",
-		v.value,
+		"RRF",
+		v.f1,
 	})
 }

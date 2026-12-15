@@ -4,16 +4,17 @@ package turbopuffer
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"sync/atomic"
 
-	"github.com/turbopuffer/turbopuffer-go/internal"
-	"github.com/turbopuffer/turbopuffer-go/internal/requestconfig"
-	"github.com/turbopuffer/turbopuffer-go/option"
-	"github.com/turbopuffer/turbopuffer-go/packages/pagination"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/requestconfig"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/respondasync"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/telemetry"
+	"github.com/turbopuffer/turbopuffer-go/v2/option"
+	"github.com/turbopuffer/turbopuffer-go/v2/packages/pagination"
 )
 
 // Client creates a struct with services and top level methods that help with
@@ -24,14 +25,14 @@ type Client struct {
 	// In a past version of the Go client, the `Options` slice could be
 	// incorrectly shared between `Namespace` objects. This counter tracks
 	// the number of times this situation might have occurred.
-	shareCount atomic.Int64
+	shareCount *atomic.Int64
 }
 
 // DefaultClientOptions read from the environment (TURBOPUFFER_API_KEY,
 // TURBOPUFFER_REGION, TURBOPUFFER_BASE_URL). This should be used to initialize new
 // clients.
 func DefaultClientOptions() []option.RequestOption {
-	defaults := []option.RequestOption{option.WithEnvironmentProduction()}
+	defaults := []option.RequestOption{option.WithHTTPClient(defaultHTTPClient()), option.WithEnvironmentProduction()}
 	if o, ok := os.LookupEnv("TURBOPUFFER_BASE_URL"); ok {
 		defaults = append(defaults, option.WithBaseURL(o))
 	}
@@ -40,6 +41,14 @@ func DefaultClientOptions() []option.RequestOption {
 	}
 	if o, ok := os.LookupEnv("TURBOPUFFER_REGION"); ok {
 		defaults = append(defaults, option.WithRegion(o))
+	}
+	if o, ok := os.LookupEnv("TURBOPUFFER_CUSTOM_HEADERS"); ok {
+		for _, line := range strings.Split(o, "\n") {
+			colon := strings.Index(line, ":")
+			if colon >= 0 {
+				defaults = append(defaults, option.WithHeader(strings.TrimSpace(line[:colon]), strings.TrimSpace(line[colon+1:])))
+			}
+		}
 	}
 	return defaults
 }
@@ -50,34 +59,17 @@ func DefaultClientOptions() []option.RequestOption {
 // option will be passed down to the services and requests that this client makes.
 func NewClient(opts ...option.RequestOption) (r Client) {
 	opts = append(DefaultClientOptions(), opts...)
+	// Before the caller's options so option.WithTelemetry overrides the environment, and before
+	// polling copies them so polls are observed too.
+	opts = append(telemetry.EnvOptions(), opts...)
+	opts = append([]option.RequestOption{respondasync.NewOption(opts)}, opts...)
 
-	r = Client{Options: opts}
+	r = Client{
+		Options:    opts,
+		shareCount: &atomic.Int64{},
+	}
 
 	return
-}
-
-// Represents a turbopuffer namespace.
-type Namespace struct {
-	NamespaceService
-}
-
-// Namespace creates a new namespace resource.
-func (r *Client) Namespace(namespace string) Namespace {
-	if len(r.Options) != cap(r.Options) {
-		// If the options slice is not at its capacity, past versions of the Go
-		// SDK would fail to create a copy below.
-		r.shareCount.Add(1)
-	}
-	sendShareCount := requestconfig.RequestOptionFunc(func(c *requestconfig.RequestConfig) error {
-		// Embed the share count in the User-Agent header to help determine
-		// impact of past bug.
-		shareCount := r.shareCount.Load()
-		userAgent := fmt.Sprintf("Turbopuffer/Go %s (share-count=%d)", internal.PackageVersion, shareCount)
-		c.Request.Header.Set("User-Agent", userAgent)
-		return nil
-	})
-	opts := append(slices.Clone(r.Options), option.WithDefaultNamespace(namespace), sendShareCount)
-	return Namespace{NamespaceService: newNamespaceService(opts...)}
 }
 
 // Execute makes a request with the given context, method, URL, request params,
@@ -149,7 +141,7 @@ func (r *Client) Delete(ctx context.Context, path string, params any, res any, o
 	return r.Execute(ctx, http.MethodDelete, path, params, res, opts...)
 }
 
-// List namespaces.
+// List namespaces. See https://turbopuffer.com/docs/namespaces.
 func (r *Client) Namespaces(ctx context.Context, query NamespacesParams, opts ...option.RequestOption) (res *pagination.NamespacePage[NamespaceSummary], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
@@ -167,7 +159,7 @@ func (r *Client) Namespaces(ctx context.Context, query NamespacesParams, opts ..
 	return res, nil
 }
 
-// List namespaces.
+// List namespaces. See https://turbopuffer.com/docs/namespaces.
 func (r *Client) NamespacesAutoPaging(ctx context.Context, query NamespacesParams, opts ...option.RequestOption) *pagination.NamespacePageAutoPager[NamespaceSummary] {
 	return pagination.NewNamespacePageAutoPager(r.Namespaces(ctx, query, opts...))
 }
