@@ -1765,10 +1765,13 @@ type OperationErrorDetail struct {
 	Error string `json:"error" api:"required"`
 	// The status of the request.
 	Status constant.Error `json:"status" default:"error"`
+	// A link to the docs page that explains the error. Only present on some errors.
+	HelpURL string `json:"help_url"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Error       respjson.Field
 		Status      respjson.Field
+		HelpURL     respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
