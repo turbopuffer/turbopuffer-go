@@ -588,10 +588,11 @@ func (cfg *RequestConfig) Execute() (err error) {
 	}
 
 	_, intoCustomResponseBody := cfg.ResponseBodyInto.(**http.Response)
-	if intoCustomResponseBody || cfg.ResponseInto != nil {
+	if intoCustomResponseBody || (cfg.ResponseBodyInto == nil && cfg.ResponseInto != nil) {
 		// The caller takes ownership of the response (including the body) and
 		// will need the cancel func from the context to observe request
-		// timeouts.
+		// timeouts. When ResponseInto is set along with a destination to
+		// decode into, the body is still read and decoded below.
 		if cancel != nil {
 			res.Body = &bodyWithTimeout{rc: res.Body, stop: cancel}
 			cancel = nil
@@ -602,9 +603,13 @@ func (cfg *RequestConfig) Execute() (err error) {
 		// Nobody will read this response body. Drain and close it so the
 		// underlying TCP connection can be reused and the transport doesn't
 		// retain a reference to the *http.Response (which pins the
-		// *http.Request).
-		io.Copy(io.Discard, res.Body)
-		res.Body.Close()
+		// *http.Request). The request already succeeded, so failing to drain
+		// the body isn't an error.
+		if res.Body != nil {
+			_, _ = io.Copy(io.Discard, res.Body)
+			_ = res.Body.Close()
+		}
+		obs.bodyDiscarded()
 		return nil
 	}
 

@@ -63,7 +63,7 @@ func TestExecute_ResponseBody(t *testing.T) {
 		}
 	}
 
-	// If the client doesn't care to the read the response body, Execute should
+	// If the client doesn't care to read the response body, Execute should
 	// drain and close it.
 	t.Run("nil", func(t *testing.T) {
 		body, cfg := newTestRequestConfig(nil)
@@ -115,6 +115,52 @@ func TestExecute_ResponseBody(t *testing.T) {
 		dst.Body.Close()
 		if !bytes.Equal(got, []byte(`{"status":"ok"}`)) {
 			t.Errorf("unexpected body contents: %q", got)
+		}
+	})
+
+	// If the client only asks for the raw response, it takes ownership of the
+	// body just like with a **http.Response destination.
+	t.Run("ResponseInto", func(t *testing.T) {
+		var raw *http.Response
+		body, cfg := newTestRequestConfig(nil)
+		cfg.ResponseInto = &raw
+		if err := cfg.Execute(); err != nil {
+			t.Fatalf("Execute() returned error: %v", err)
+		}
+		if body.closed || body.drained {
+			t.Error("expected response body to be left for the caller to read and close")
+		}
+		if raw == nil {
+			t.Fatal("expected ResponseInto to be set")
+		}
+		got, err := io.ReadAll(raw.Body)
+		if err != nil {
+			t.Fatalf("reading body from caller-owned response: %v", err)
+		}
+		raw.Body.Close()
+		if string(got) != `{"status":"ok"}` {
+			t.Errorf("unexpected body contents: %q", got)
+		}
+	})
+
+	// Asking for the raw response must not stop the body from being decoded
+	// into a destination. Pagination relies on this.
+	t.Run("ResponseInto and map", func(t *testing.T) {
+		var raw *http.Response
+		var dst map[string]any
+		body, cfg := newTestRequestConfig(&dst)
+		cfg.ResponseInto = &raw
+		if err := cfg.Execute(); err != nil {
+			t.Fatalf("Execute() returned error: %v", err)
+		}
+		if !body.closed {
+			t.Error("expected response body to be closed, but it was not")
+		}
+		if raw == nil || raw.StatusCode != http.StatusOK {
+			t.Errorf("expected ResponseInto to be set, got %v", raw)
+		}
+		if dst["status"] != "ok" {
+			t.Errorf("expected the body to be decoded, got %v", dst)
 		}
 	})
 }
