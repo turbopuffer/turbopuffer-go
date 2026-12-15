@@ -13,9 +13,11 @@ import (
 	"time"
 
 	"github.com/turbopuffer/turbopuffer-go/v2/internal/apijson"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/apiquery"
 	shimjson "github.com/turbopuffer/turbopuffer-go/v2/internal/encoding/json"
 	"github.com/turbopuffer/turbopuffer-go/v2/internal/requestconfig"
 	"github.com/turbopuffer/turbopuffer-go/v2/option"
+	"github.com/turbopuffer/turbopuffer-go/v2/packages/pagination"
 	"github.com/turbopuffer/turbopuffer-go/v2/packages/param"
 	"github.com/turbopuffer/turbopuffer-go/v2/packages/respjson"
 	"github.com/turbopuffer/turbopuffer-go/v2/shared/constant"
@@ -127,6 +129,42 @@ func (r *NamespaceService) HintCacheWarm(ctx context.Context, query NamespaceHin
 	path := fmt.Sprintf("v1/namespaces/%s/hint_cache_warm", url.PathEscape(query.Namespace.Value))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
+}
+
+// List running and recently finished asynchronous operations in a namespace,
+// ordered by start time. Requires an API key with admin permissions. Poll an
+// individual operation by token for progress and results.
+func (r *NamespaceService) ListOperations(ctx context.Context, params NamespaceListOperationsParams, opts ...option.RequestOption) (res *pagination.OperationPage[OperationSummary], err error) {
+	var raw *http.Response
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
+	precfg, err := requestconfig.PreRequestOptions(opts...)
+	if err != nil {
+		return nil, err
+	}
+	requestconfig.UseDefaultParam(&params.Namespace, precfg.DefaultNamespace)
+	if params.Namespace.Value == "" {
+		err = errors.New("missing required namespace parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/namespaces/%s/operations", url.PathEscape(params.Namespace.Value))
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
+	if err != nil {
+		return nil, err
+	}
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+// List running and recently finished asynchronous operations in a namespace,
+// ordered by start time. Requires an API key with admin permissions. Poll an
+// individual operation by token for progress and results.
+func (r *NamespaceService) ListOperationsAutoPaging(ctx context.Context, params NamespaceListOperationsParams, opts ...option.RequestOption) *pagination.OperationPageAutoPager[OperationSummary] {
+	return pagination.NewOperationPageAutoPager(r.ListOperations(ctx, params, opts...))
 }
 
 // Get metadata about a namespace. See https://turbopuffer.com/docs/metadata.
@@ -1780,6 +1818,46 @@ func (r *OperationErrorDetail) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A summary of an asynchronous operation in a namespace.
+type OperationSummary struct {
+	// The token to use when polling the operation.
+	Token string `json:"token" api:"required"`
+	// The time at which the operation started.
+	StartTime time.Time `json:"start_time" api:"required" format:"date-time"`
+	// The last recorded status. Finished operations may have succeeded or failed.
+	//
+	// Any of "running", "finished".
+	Status OperationSummaryStatus `json:"status" api:"required"`
+	// The kind of operation, such as copy_from_namespace or recall.
+	Type string `json:"type" api:"required"`
+	// The time at which the operation finished. Only present for finished operations.
+	FinishTime time.Time `json:"finish_time" format:"date-time"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Token       respjson.Field
+		StartTime   respjson.Field
+		Status      respjson.Field
+		Type        respjson.Field
+		FinishTime  respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OperationSummary) RawJSON() string { return r.JSON.raw }
+func (r *OperationSummary) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The last recorded status. Finished operations may have succeeded or failed.
+type OperationSummaryStatus string
+
+const (
+	OperationSummaryStatusRunning  OperationSummaryStatus = "running"
+	OperationSummaryStatusFinished OperationSummaryStatus = "finished"
+)
+
 // Configuration for namespace pinning.
 type PinningConfig struct {
 	// The number of read replicas to provision. Defaults to 1 if not specified.
@@ -2841,6 +2919,24 @@ func (r *NamespaceExplainQueryParamsConsistencyEventual) UnmarshalJSON(data []by
 type NamespaceHintCacheWarmParams struct {
 	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
 	paramObj
+}
+
+type NamespaceListOperationsParams struct {
+	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
+	// Pass next_cursor from the previous response to retrieve the next page.
+	Cursor param.Opt[string] `query:"cursor,omitzero" json:"-"`
+	// The maximum number of operations to return per page.
+	PageSize param.Opt[int64] `query:"page_size,omitzero" json:"-"`
+	paramObj
+}
+
+// URLQuery serializes [NamespaceListOperationsParams]'s query parameters as
+// `url.Values`.
+func (r NamespaceListOperationsParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 type NamespaceMetadataParams struct {
