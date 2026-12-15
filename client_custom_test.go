@@ -2,7 +2,9 @@ package turbopuffer_test
 
 import (
 	"context"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 
@@ -136,5 +138,40 @@ func TestNamespaceConcurrentRace(t *testing.T) {
 				t.Fatalf("iteration %d: Namespace(%q).ID() = %q; concurrent append aliased the backing array", i, ns, got)
 			}
 		}
+	}
+}
+
+func TestNamespacesPagination(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Query().Get("cursor") == "" {
+			_, _ = io.WriteString(w, `{"namespaces":[{"id":"first"}],"next_cursor":"next"}`)
+		} else {
+			_, _ = io.WriteString(w, `{"namespaces":[{"id":"second"}]}`)
+		}
+	}))
+	defer server.Close()
+
+	client := turbopuffer.NewClient(
+		option.WithBaseURL(server.URL),
+		option.WithAPIKey("tpuf_A1..."),
+	)
+	var raw *http.Response
+	page, err := client.Namespaces(context.Background(), turbopuffer.NamespacesParams{}, option.WithResponseInto(&raw))
+	if err != nil {
+		t.Fatalf("unexpected error: %s", err)
+	}
+	if page == nil || len(page.Namespaces) != 1 || page.Namespaces[0].ID != "first" {
+		t.Fatalf("unexpected first page: %+v", page)
+	}
+	if raw == nil || raw.StatusCode != http.StatusOK {
+		t.Errorf("expected the raw response to be set, got %v", raw)
+	}
+	page, err = page.GetNextPage()
+	if err != nil {
+		t.Fatalf("unexpected error: %s", err)
+	}
+	if page == nil || len(page.Namespaces) != 1 || page.Namespaces[0].ID != "second" {
+		t.Fatalf("unexpected second page: %+v", page)
 	}
 }

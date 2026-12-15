@@ -33,8 +33,8 @@ type RequestScope interface {
 	// AttemptEnd is called after each attempt, before its response body is closed.
 	AttemptEnd(result *AttemptResult)
 
-	// Finish is called at most once, after the response body is decoded or when the request fails
-	// for good. It isn't called for a response whose body the caller reads itself.
+	// Finish is called at most once, after the response body is decoded or discarded, or when the
+	// request fails for good. It isn't called for a response whose body the caller reads itself.
 	Finish(result *RequestResult)
 }
 
