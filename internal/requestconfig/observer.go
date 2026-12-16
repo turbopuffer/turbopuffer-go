@@ -39,6 +39,8 @@ type observation struct {
 	current *attemptState
 	req     *http.Request
 	res     *http.Response
+	// discarded is set once the response body was drained because nothing will read it.
+	discarded bool
 }
 
 func startObservation(cfg *RequestConfig) *observation {
@@ -155,6 +157,14 @@ func (o *observation) bodyRead() {
 	}
 }
 
+// bodyDiscarded marks the response body as read without being decoded, so the request finishes.
+func (o *observation) bodyDiscarded() {
+	if o != nil {
+		o.bodyRead()
+		o.discarded = true
+	}
+}
+
 func (o *observation) decodeBegin() {
 	if o != nil {
 		o.current.timings.DeserializeBegin = time.Now()
@@ -169,7 +179,7 @@ func (o *observation) finish(err error) {
 	a.finalize()
 	t := &a.timings
 	// A response whose body the caller reads itself doesn't finish.
-	if err == nil && t.DeserializeBegin.IsZero() {
+	if err == nil && t.DeserializeBegin.IsZero() && !o.discarded {
 		return
 	}
 	if !t.DeserializeBegin.IsZero() {
