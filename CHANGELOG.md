@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.11.0](https://github.com/turbopuffer/turbopuffer-go/compare/v2.10.0...v2.11.0) (2026-12-15)
+
+
+### Features
+
+* openapi: add encryption_context to customer-managed encryption ([ccca173](https://github.com/turbopuffer/turbopuffer-go/commit/ccca173d65845ed80aed70fe4dd7c6ba52fa24a1))
+* Send client-generated request IDs ([#150](https://github.com/turbopuffer/turbopuffer-go/issues/150)) ([eaa93d3](https://github.com/turbopuffer/turbopuffer-go/commit/eaa93d3df24857b10be0bac12076ca6ce155e14b))
+* send vectors as base64 on writes ([#154](https://github.com/turbopuffer/turbopuffer-go/issues/154)) ([2ad1c26](https://github.com/turbopuffer/turbopuffer-go/commit/2ad1c266c17fc6ddab1eb36eba5c663ca03ec7bb))
+* spec: add last_write_at, defaults, and the delete 404 ([d76daa4](https://github.com/turbopuffer/turbopuffer-go/commit/d76daa44e3e37b62e9f8211513c60269403a3100))
+* spec: fill in and fix OpenAPI descriptions, and lint for missing ones ([9d5957a](https://github.com/turbopuffer/turbopuffer-go/commit/9d5957aacb28a3f89a61f3b26c58aabb78e17b1d))
+* spec: split query consistency into strong and eventual variants ([9603945](https://github.com/turbopuffer/turbopuffer-go/commit/9603945a71c05eab95594b27f72add8356194b34))
+* tpuf-engine: add max_staleness_seconds to eventual consistency ([b33ad83](https://github.com/turbopuffer/turbopuffer-go/commit/b33ad83069cbbf87ef7abbe7b4741d4828b4f2eb))
+
+
+### Bug Fixes
+
+* always close http response body ([#92](https://github.com/turbopuffer/turbopuffer-go/issues/92)) ([5db2ff6](https://github.com/turbopuffer/turbopuffer-go/commit/5db2ff68ae0f5c3be114dda3fe6f63e97166e77b))
+* preserve custom HTTP client across paginated requests ([#152](https://github.com/turbopuffer/turbopuffer-go/issues/152)) ([b95f2ef](https://github.com/turbopuffer/turbopuffer-go/commit/b95f2ef492308a8c91fa27c7f23c0650401f7e5d))
+
+
+### Performance Improvements
+
+* decode responses faster and keep more idle connections per host ([ec9e39d](https://github.com/turbopuffer/turbopuffer-go/commit/ec9e39d6a4a7a6dbf0797da699f287c9021d7a10))
+
+
+### Chores
+
+* keep custom code out of spec-driven generated files ([#153](https://github.com/turbopuffer/turbopuffer-go/issues/153)) ([aa54731](https://github.com/turbopuffer/turbopuffer-go/commit/aa547319518dada38e8c7fbfd8c5732095fe28c7))
+
 ## [2.10.0](https://github.com/turbopuffer/turbopuffer-go/compare/v2.9.1...v2.10.0) (2026-10-20)
 
 
