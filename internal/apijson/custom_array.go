@@ -11,7 +11,8 @@ import (
 // exact. Calling Value on the whole array would lose the original digits.
 // Preserve float64 for small integers, decimals and exponents as before.
 func decodeAnyArray(node gjson.Result) []any {
-	items := []any{}
+	// Commas inside strings or nested values only make this an overestimate.
+	items := make([]any, 0, strings.Count(node.Raw, ",")+1)
 	node.ForEach(func(_, item gjson.Result) bool {
 		if item.Type == gjson.Number && (item.Num >= 1<<53 || item.Num <= -1<<53) &&
 			!strings.ContainsAny(item.Raw, ".eE") {

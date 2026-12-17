@@ -197,12 +197,6 @@ if address := animal.GetOwner().GetAddress(); address != nil {
 
 ### Response objects
 
-In query rows and aggregations, scalar numbers decoded into `any` are
-`respjson.Number`. In a dynamic array (`[]any`), integer literals at or beyond
-±2^53 are also `respjson.Number` to preserve all digits. Other numeric elements
-remain `float64`. For a large `uint`, use `strconv.ParseUint(n.String(), 10, 64)`
-on the `respjson.Number`. For vectors, use `turbopuffer.DecodeVector`.
-
 All fields in response structs are ordinary value types (not pointers or wrappers).
 Response structs also include a special `JSON` field containing metadata about
 each property.
