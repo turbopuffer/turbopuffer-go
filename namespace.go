@@ -796,7 +796,7 @@ type CopyFromNamespaceOperation struct {
 	// This field is from variant [CopyFromNamespaceOperationRunning].
 	Progress string `json:"progress"`
 	// This field is from variant [CopyFromNamespaceOperationRunning].
-	ProgressPercent int64 `json:"progress_percent"`
+	ProgressPercent float64 `json:"progress_percent"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
 	FinishTime time.Time `json:"finish_time"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
@@ -866,7 +866,7 @@ type CopyFromNamespaceOperationRunning struct {
 	// format may change.
 	Progress string `json:"progress"`
 	// Percentage of work completed. May be absent.
-	ProgressPercent int64 `json:"progress_percent"`
+	ProgressPercent float64 `json:"progress_percent"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		StartTime       respjson.Field
