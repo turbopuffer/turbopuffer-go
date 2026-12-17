@@ -950,8 +950,6 @@ func (r *CopyFromNamespaceOperationRunning) UnmarshalJSON(data []byte) error {
 
 // The copy has finished, successfully or not.
 type CopyFromNamespaceOperationFinished struct {
-	// The token to use when polling the operation.
-	Token string `json:"token" api:"required"`
 	// The time at which the operation finished.
 	FinishTime time.Time `json:"finish_time" api:"required" format:"date-time"`
 	// The result of the copy.
@@ -959,15 +957,17 @@ type CopyFromNamespaceOperationFinished struct {
 	// The time at which the operation started.
 	StartTime time.Time         `json:"start_time" api:"required" format:"date-time"`
 	Status    constant.Finished `json:"status" default:"finished"`
+	// The token to use when polling the operation.
+	Token string `json:"token"`
 	// The kind of operation identified by the token.
-	Type string `json:"type" api:"required"`
+	Type string `json:"type"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Token       respjson.Field
 		FinishTime  respjson.Field
 		Result      respjson.Field
 		StartTime   respjson.Field
 		Status      respjson.Field
+		Token       respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
