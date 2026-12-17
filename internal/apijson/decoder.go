@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/turbopuffer/turbopuffer-go/v2/packages/param"
+	"github.com/turbopuffer/turbopuffer-go/v2/packages/respjson"
 	"reflect"
 	"strconv"
 	"sync"
@@ -231,8 +232,15 @@ func (d *decoderBuilder) newTypeDecoder(t reflect.Type) decoderFunc {
 			if !value.IsValid() {
 				return fmt.Errorf("apijson: unexpected invalid value %+#v", value)
 			}
-			if node.Value() != nil && value.CanSet() {
-				value.Set(reflect.ValueOf(node.Value()))
+			if node.Type == gjson.Number {
+				// CUSTOM CODE: when decoding a number into `any`, use
+				// `respjson.Number` instead of the default `float64`. Attributes
+				// might be uints, which can exceed the range of `float64`.
+				value.Set(reflect.ValueOf(respjson.Number(node.Raw)))
+			} else if node.IsArray() && value.CanSet() {
+				value.Set(reflect.ValueOf(decodeAnyArray(node)))
+			} else if decoded := node.Value(); decoded != nil && value.CanSet() {
+				value.Set(reflect.ValueOf(decoded))
 			}
 			return nil
 		}
