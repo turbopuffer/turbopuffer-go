@@ -10,6 +10,8 @@ import (
 // decodeAnyArray keeps integer literals outside float64's safe integer range
 // exact. Calling Value on the whole array would lose the original digits.
 // Preserve float64 for small integers, decimals and exponents as before.
+// Only direct elements are handled: numbers inside nested arrays and objects
+// still decode as float64.
 func decodeAnyArray(node gjson.Result) []any {
 	// Commas inside strings or nested values only make this an overestimate.
 	items := make([]any, 0, strings.Count(node.Raw, ",")+1)

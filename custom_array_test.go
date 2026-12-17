@@ -30,6 +30,23 @@ func TestQueryArrayIntegers(t *testing.T) {
 	}
 }
 
+func TestQueryArrayIntegerBoundary(t *testing.T) {
+	// Marshaled output is the same for both types at exactly ±2^53, so check
+	// the decoded types.
+	const data = `{"rows":[{"ids":[9007199254740991,9007199254740992,-9007199254740991,-9007199254740992]}]}`
+	var response turbopuffer.NamespaceQueryResponse
+	if err := json.Unmarshal([]byte(data), &response); err != nil {
+		t.Fatal(err)
+	}
+	want := []any{
+		float64(9007199254740991), respjson.Number("9007199254740992"),
+		float64(-9007199254740991), respjson.Number("-9007199254740992"),
+	}
+	if got := response.Rows[0]["ids"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %#v, want %#v", got, want)
+	}
+}
+
 func TestMultiQueryArrayTypes(t *testing.T) {
 	var response turbopuffer.NamespaceMultiQueryResponse
 	const data = `{"results":[
