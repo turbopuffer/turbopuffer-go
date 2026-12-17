@@ -233,9 +233,8 @@ func (d *decoderBuilder) newTypeDecoder(t reflect.Type) decoderFunc {
 				return fmt.Errorf("apijson: unexpected invalid value %+#v", value)
 			}
 			if node.Type == gjson.Number {
-				// CUSTOM CODE: when decoding a number into `any`, use
-				// `respjson.Number` instead of the default `float64`. Attributes
-				// might be uints, which can exceed the range of `float64`.
+				// Decode a number into `any` as `respjson.Number` instead of
+				// `float64`, which can't represent every large integer exactly.
 				value.Set(reflect.ValueOf(respjson.Number(node.Raw)))
 			} else if node.IsArray() && value.CanSet() {
 				value.Set(reflect.ValueOf(decodeAnyArray(node)))
