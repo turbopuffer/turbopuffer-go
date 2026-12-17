@@ -158,42 +158,6 @@ func (r *NamespaceService) HintCacheWarm(ctx context.Context, query NamespaceHin
 	return res, err
 }
 
-// List running and recently finished asynchronous operations in a namespace,
-// ordered by start time. Requires an API key with admin permissions. Poll an
-// individual operation by token for progress and results.
-func (r *NamespaceService) ListOperations(ctx context.Context, params NamespaceListOperationsParams, opts ...option.RequestOption) (res *pagination.OperationPage[OperationSummary], err error) {
-	var raw *http.Response
-	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
-	precfg, err := requestconfig.PreRequestOptions(opts...)
-	if err != nil {
-		return nil, err
-	}
-	requestconfig.UseDefaultParam(&params.Namespace, precfg.DefaultNamespace)
-	if params.Namespace.Value == "" {
-		err = errors.New("missing required namespace parameter")
-		return nil, err
-	}
-	path := fmt.Sprintf("v1/namespaces/%s/operations", url.PathEscape(params.Namespace.Value))
-	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
-	if err != nil {
-		return nil, err
-	}
-	err = cfg.Execute()
-	if err != nil {
-		return nil, err
-	}
-	res.SetPageConfig(cfg, raw)
-	return res, nil
-}
-
-// List running and recently finished asynchronous operations in a namespace,
-// ordered by start time. Requires an API key with admin permissions. Poll an
-// individual operation by token for progress and results.
-func (r *NamespaceService) ListOperationsAutoPaging(ctx context.Context, params NamespaceListOperationsParams, opts ...option.RequestOption) *pagination.OperationPageAutoPager[OperationSummary] {
-	return pagination.NewOperationPageAutoPager(r.ListOperations(ctx, params, opts...))
-}
-
 // Get metadata about a namespace. See https://turbopuffer.com/docs/metadata.
 func (r *NamespaceService) Metadata(ctx context.Context, query NamespaceMetadataParams, opts ...option.RequestOption) (res *NamespaceMetadata, err error) {
 	opts = slices.Concat(r.Options, opts)
@@ -237,6 +201,42 @@ func (r *NamespaceService) MultiQuery(ctx context.Context, params NamespaceMulti
 	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
+}
+
+// List running and recently finished asynchronous operations in a namespace,
+// ordered by start time. Requires an API key with admin permissions. Poll an
+// individual operation by token for progress and results.
+func (r *NamespaceService) Operations(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) (res *pagination.OperationPage[OperationSummary], err error) {
+	var raw *http.Response
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
+	precfg, err := requestconfig.PreRequestOptions(opts...)
+	if err != nil {
+		return nil, err
+	}
+	requestconfig.UseDefaultParam(&params.Namespace, precfg.DefaultNamespace)
+	if params.Namespace.Value == "" {
+		err = errors.New("missing required namespace parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/namespaces/%s/operations", url.PathEscape(params.Namespace.Value))
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
+	if err != nil {
+		return nil, err
+	}
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+// List running and recently finished asynchronous operations in a namespace,
+// ordered by start time. Requires an API key with admin permissions. Poll an
+// individual operation by token for progress and results.
+func (r *NamespaceService) OperationsAutoPaging(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) *pagination.OperationPageAutoPager[OperationSummary] {
+	return pagination.NewOperationPageAutoPager(r.Operations(ctx, params, opts...))
 }
 
 // Retrieve the current status of a copy operation. See
@@ -2939,24 +2939,6 @@ type NamespaceHintCacheWarmParams struct {
 	paramObj
 }
 
-type NamespaceListOperationsParams struct {
-	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
-	// Pass next_cursor from the previous response to retrieve the next page.
-	Cursor param.Opt[string] `query:"cursor,omitzero" json:"-"`
-	// The maximum number of operations to return per page.
-	PageSize param.Opt[int64] `query:"page_size,omitzero" json:"-"`
-	paramObj
-}
-
-// URLQuery serializes [NamespaceListOperationsParams]'s query parameters as
-// `url.Values`.
-func (r NamespaceListOperationsParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type NamespaceMetadataParams struct {
 	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
 	paramObj
@@ -3130,6 +3112,24 @@ func (r NamespaceMultiQueryParamsConsistencyEventual) MarshalJSON() (data []byte
 }
 func (r *NamespaceMultiQueryParamsConsistencyEventual) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+type NamespaceOperationsParams struct {
+	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
+	// Pass next_cursor from the previous response to retrieve the next page.
+	Cursor param.Opt[string] `query:"cursor,omitzero" json:"-"`
+	// The maximum number of operations to return per page.
+	PageSize param.Opt[int64] `query:"page_size,omitzero" json:"-"`
+	paramObj
+}
+
+// URLQuery serializes [NamespaceOperationsParams]'s query parameters as
+// `url.Values`.
+func (r NamespaceOperationsParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 type NamespacePollCopyFromParams struct {
