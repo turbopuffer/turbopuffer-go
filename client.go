@@ -99,7 +99,8 @@ func NewClient(opts ...option.RequestOption) (r Client) {
 //     body.
 //   - A pointer to any other type uses this library's default JSON decoding, which
 //     respects UnmarshalJSON if it is defined on the type.
-//   - A nil value will not read the response body.
+//   - A nil value discards the response body, unless [option.WithResponseInto] is
+//     used, in which case the caller must read and close the body of that response.
 //
 // For even greater flexibility, see [option.WithResponseInto] and
 // [option.WithResponseBodyInto].
@@ -141,7 +142,7 @@ func (r *Client) Delete(ctx context.Context, path string, params any, res any, o
 	return r.Execute(ctx, http.MethodDelete, path, params, res, opts...)
 }
 
-// List namespaces.
+// List namespaces. See https://turbopuffer.com/docs/namespaces.
 func (r *Client) Namespaces(ctx context.Context, query NamespacesParams, opts ...option.RequestOption) (res *pagination.NamespacePage[NamespaceSummary], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
@@ -159,7 +160,7 @@ func (r *Client) Namespaces(ctx context.Context, query NamespacesParams, opts ..
 	return res, nil
 }
 
-// List namespaces.
+// List namespaces. See https://turbopuffer.com/docs/namespaces.
 func (r *Client) NamespacesAutoPaging(ctx context.Context, query NamespacesParams, opts ...option.RequestOption) *pagination.NamespacePageAutoPager[NamespaceSummary] {
 	return pagination.NewNamespacePageAutoPager(r.Namespaces(ctx, query, opts...))
 }

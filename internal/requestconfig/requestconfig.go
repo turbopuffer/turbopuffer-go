@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -13,11 +14,13 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"reflect"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/tidwall/gjson"
 	"github.com/turbopuffer/turbopuffer-go/v2/internal"
 	"github.com/turbopuffer/turbopuffer-go/v2/internal/apierror"
 	"github.com/turbopuffer/turbopuffer-go/v2/internal/apiform"
@@ -40,7 +43,7 @@ func getNormalizedOS() string {
 		return "Android"
 	case "darwin":
 		return "MacOS"
-	case "window":
+	case "windows":
 		return "Windows"
 	case "freebsd":
 		return "FreeBSD"
@@ -585,14 +588,28 @@ func (cfg *RequestConfig) Execute() (err error) {
 	}
 
 	_, intoCustomResponseBody := cfg.ResponseBodyInto.(**http.Response)
-	if cfg.ResponseBodyInto == nil || intoCustomResponseBody {
-		// We aren't reading the response body in this scope, but whoever is will need the
-		// cancel func from the context to observe request timeouts.
-		// Put the cancel function in the response body so it can be handled elsewhere.
+	if intoCustomResponseBody || (cfg.ResponseBodyInto == nil && cfg.ResponseInto != nil) {
+		// The caller takes ownership of the response (including the body) and
+		// will need the cancel func from the context to observe request
+		// timeouts. When ResponseInto is set along with a destination to
+		// decode into, the body is still read and decoded below.
 		if cancel != nil {
 			res.Body = &bodyWithTimeout{rc: res.Body, stop: cancel}
 			cancel = nil
 		}
+		return nil
+	}
+	if cfg.ResponseBodyInto == nil {
+		// Nobody will read this response body. Drain and close it so the
+		// underlying TCP connection can be reused and the transport doesn't
+		// retain a reference to the *http.Response (which pins the
+		// *http.Request). The request already succeeded, so failing to drain
+		// the body isn't an error.
+		if res.Body != nil {
+			_, _ = io.Copy(io.Discard, res.Body)
+			_ = res.Body.Close()
+		}
+		obs.bodyDiscarded()
 		return nil
 	}
 
@@ -628,13 +645,56 @@ func (cfg *RequestConfig) Execute() (err error) {
 	case *[]byte:
 		*dst = contents
 	default:
-		err = json.NewDecoder(bytes.NewReader(contents)).Decode(cfg.ResponseBodyInto)
+		err = unmarshalResponseJSON(contents, cfg.ResponseBodyInto)
 		if err != nil {
 			return fmt.Errorf("error parsing response json: %w", err)
 		}
 	}
 
 	return nil
+}
+
+var jsonUnmarshalerType = reflect.TypeOf((*json.Unmarshaler)(nil)).Elem()
+
+// unmarshalResponseJSON decodes a JSON response body into dst. Response types
+// implement [json.Unmarshaler] with apijson, which parses the body itself, so
+// when dst is a *T or **T whose *T implements it, UnmarshalJSON is called
+// directly. Going through [json.Unmarshal] or [json.Decoder] would first scan
+// the whole body and copy it before handing it to UnmarshalJSON. Anything else
+// falls back to [json.Unmarshal].
+func unmarshalResponseJSON(contents []byte, dst any) error {
+	if u, ok := dst.(json.Unmarshaler); ok {
+		if !gjson.ValidBytes(contents) {
+			return errors.New("invalid JSON")
+		}
+		return u.UnmarshalJSON(contents)
+	}
+
+	v := reflect.ValueOf(dst)
+	if v.Kind() == reflect.Pointer && !v.IsNil() && v.Elem().Kind() == reflect.Pointer {
+		elemType := v.Elem().Type().Elem()
+		if reflect.PointerTo(elemType).Implements(jsonUnmarshalerType) {
+			if !gjson.ValidBytes(contents) {
+				return errors.New("invalid JSON")
+			}
+			// Like encoding/json, decode null into a nil pointer.
+			if gjson.ParseBytes(contents).Type == gjson.Null {
+				v.Elem().SetZero()
+				return nil
+			}
+			ptr := v.Elem()
+			if ptr.IsNil() {
+				ptr = reflect.New(elemType)
+			}
+			if err := ptr.Interface().(json.Unmarshaler).UnmarshalJSON(contents); err != nil {
+				return err
+			}
+			v.Elem().Set(ptr)
+			return nil
+		}
+	}
+
+	return json.Unmarshal(contents, dst)
 }
 
 func ExecuteNewRequest(ctx context.Context, method string, u string, body any, dst any, opts ...RequestOption) error {
@@ -663,6 +723,8 @@ func (cfg *RequestConfig) Clone(ctx context.Context) *RequestConfig {
 		Context:          ctx,
 		Request:          req,
 		BaseURL:          cfg.BaseURL,
+		DefaultBaseURL:   cfg.DefaultBaseURL,
+		CustomHTTPDoer:   cfg.CustomHTTPDoer,
 		HTTPClient:       cfg.HTTPClient,
 		Middlewares:      cfg.Middlewares,
 		RequestObserver:  cfg.RequestObserver,

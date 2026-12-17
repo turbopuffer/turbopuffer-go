@@ -40,7 +40,8 @@ func newNamespaceService(opts ...option.RequestOption) (r NamespaceService) {
 	return
 }
 
-// Creates an instant, copy-on-write clone of a namespace.
+// Create an instant, copy-on-write clone of a namespace. See
+// https://turbopuffer.com/docs/branching.
 func (r *NamespaceService) BranchFrom(ctx context.Context, params NamespaceBranchFromParams, opts ...option.RequestOption) (res *NamespaceBranchFromResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -53,11 +54,21 @@ func (r *NamespaceService) BranchFrom(ctx context.Context, params NamespaceBranc
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s?stainless_overload=branchFrom", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceBranchFromParams) beforeSend() NamespaceBranchFromParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceBranchFromParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
-// Copy all documents from another namespace into this one.
+// Copy all documents from another namespace into this one. See
+// https://turbopuffer.com/docs/write#param-copy_from_namespace.
 func (r *NamespaceService) CopyFrom(ctx context.Context, params NamespaceCopyFromParams, opts ...option.RequestOption) (res *NamespaceCopyFromResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -70,11 +81,21 @@ func (r *NamespaceService) CopyFrom(ctx context.Context, params NamespaceCopyFro
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s?stainless_overload=copyFrom", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceCopyFromParams) beforeSend() NamespaceCopyFromParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceCopyFromParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
-// Delete namespace.
+// Delete a namespace and all of its documents. This can't be undone. See
+// https://turbopuffer.com/docs/delete-namespace.
 func (r *NamespaceService) DeleteAll(ctx context.Context, body NamespaceDeleteAllParams, opts ...option.RequestOption) (res *NamespaceDeleteAllResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -104,11 +125,21 @@ func (r *NamespaceService) ExplainQuery(ctx context.Context, params NamespaceExp
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s/explain_query", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceExplainQueryParams) beforeSend() NamespaceExplainQueryParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceExplainQueryParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
-// Signal turbopuffer to prepare for low-latency requests.
+// Signal turbopuffer to prepare for low-latency requests. See
+// https://turbopuffer.com/docs/warm-cache.
 func (r *NamespaceService) HintCacheWarm(ctx context.Context, query NamespaceHintCacheWarmParams, opts ...option.RequestOption) (res *NamespaceHintCacheWarmResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -125,7 +156,7 @@ func (r *NamespaceService) HintCacheWarm(ctx context.Context, query NamespaceHin
 	return res, err
 }
 
-// Get metadata about a namespace.
+// Get metadata about a namespace. See https://turbopuffer.com/docs/metadata.
 func (r *NamespaceService) Metadata(ctx context.Context, query NamespaceMetadataParams, opts ...option.RequestOption) (res *NamespaceMetadata, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -142,7 +173,9 @@ func (r *NamespaceService) Metadata(ctx context.Context, query NamespaceMetadata
 	return res, err
 }
 
-// Issue multiple concurrent queries filter or search documents.
+// Run multiple queries against a namespace concurrently, such as for a hybrid
+// search. Returns each query's results separately, or a single combined list when
+// `rerank_by` is set. See https://turbopuffer.com/docs/query#multi-queries.
 func (r *NamespaceService) MultiQuery(ctx context.Context, params NamespaceMultiQueryParams, opts ...option.RequestOption) (res *NamespaceMultiQueryResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -155,11 +188,21 @@ func (r *NamespaceService) MultiQuery(ctx context.Context, params NamespaceMulti
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s/query?stainless_overload=multiQuery", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceMultiQueryParams) beforeSend() NamespaceMultiQueryParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceMultiQueryParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
-// Retrieve the current status of a copy operation.
+// Retrieve the current status of a copy operation. See
+// https://turbopuffer.com/docs/api-overview#asynchronous-requests.
 func (r *NamespaceService) PollCopyFrom(ctx context.Context, token string, query NamespacePollCopyFromParams, opts ...option.RequestOption) (res *CopyFromNamespaceOperation, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -180,7 +223,8 @@ func (r *NamespaceService) PollCopyFrom(ctx context.Context, token string, query
 	return res, err
 }
 
-// Query, filter, full-text search and vector search documents.
+// Query, filter, full-text search and vector search documents. See
+// https://turbopuffer.com/docs/query.
 func (r *NamespaceService) Query(ctx context.Context, params NamespaceQueryParams, opts ...option.RequestOption) (res *NamespaceQueryResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -193,11 +237,23 @@ func (r *NamespaceService) Query(ctx context.Context, params NamespaceQueryParam
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s/query", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceQueryParams) beforeSend() NamespaceQueryParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceQueryParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
-// Evaluate recall.
+// Evaluate recall. Runs a sample of approximate nearest neighbor (ANN) searches
+// alongside exhaustive searches for the same query vectors, and reports how many
+// of the true nearest neighbors the ANN searches found. See
+// https://turbopuffer.com/docs/recall.
 func (r *NamespaceService) Recall(ctx context.Context, params NamespaceRecallParams, opts ...option.RequestOption) (res *NamespaceRecallResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -210,11 +266,20 @@ func (r *NamespaceService) Recall(ctx context.Context, params NamespaceRecallPar
 		return nil, err
 	}
 	path := fmt.Sprintf("v1/namespaces/%s/_debug/recall", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceRecallParams) beforeSend() NamespaceRecallParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceRecallParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
-// Get namespace schema.
+// Get namespace schema. See https://turbopuffer.com/docs/schema.
 func (r *NamespaceService) Schema(ctx context.Context, query NamespaceSchemaParams, opts ...option.RequestOption) (res *NamespaceSchemaResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -233,7 +298,8 @@ func (r *NamespaceService) Schema(ctx context.Context, query NamespaceSchemaPara
 
 // Start copying all documents from another namespace into this one. Returns an
 // operation token without waiting for the copy to finish. Use the token to poll
-// for progress and the result.
+// for progress and the result. See
+// https://turbopuffer.com/docs/api-overview#asynchronous-requests.
 func (r *NamespaceService) StartCopyFrom(ctx context.Context, params NamespaceStartCopyFromParams, opts ...option.RequestOption) (res *NamespaceStartCopyFromResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -246,11 +312,21 @@ func (r *NamespaceService) StartCopyFrom(ctx context.Context, params NamespaceSt
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s/async?stainless_overload=startCopyFrom", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceStartCopyFromParams) beforeSend() NamespaceStartCopyFromParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceStartCopyFromParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
-// Update metadata configuration for a namespace.
+// Update metadata configuration for a namespace. See
+// https://turbopuffer.com/docs/metadata#change-metadata.
 func (r *NamespaceService) UpdateMetadata(ctx context.Context, params NamespaceUpdateMetadataParams, opts ...option.RequestOption) (res *NamespaceMetadata, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -263,11 +339,21 @@ func (r *NamespaceService) UpdateMetadata(ctx context.Context, params NamespaceU
 		return nil, err
 	}
 	path := fmt.Sprintf("v1/namespaces/%s/metadata", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceUpdateMetadataParams) beforeSend() NamespaceUpdateMetadataParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceUpdateMetadataParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, params, &res, opts...)
 	return res, err
 }
 
-// Update namespace schema.
+// Update namespace schema. See
+// https://turbopuffer.com/docs/schema#change-the-schema.
 func (r *NamespaceService) UpdateSchema(ctx context.Context, params NamespaceUpdateSchemaParams, opts ...option.RequestOption) (res *NamespaceUpdateSchemaResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -280,11 +366,20 @@ func (r *NamespaceService) UpdateSchema(ctx context.Context, params NamespaceUpd
 		return nil, err
 	}
 	path := fmt.Sprintf("v1/namespaces/%s/schema", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceUpdateSchemaParams) beforeSend() NamespaceUpdateSchemaParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceUpdateSchemaParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
-// Create, update, or delete documents.
+// Create, update, or delete documents. See https://turbopuffer.com/docs/write.
 func (r *NamespaceService) Write(ctx context.Context, params NamespaceWriteParams, opts ...option.RequestOption) (res *NamespaceWriteResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -297,6 +392,15 @@ func (r *NamespaceService) Write(ctx context.Context, params NamespaceWriteParam
 		return nil, err
 	}
 	path := fmt.Sprintf("v2/namespaces/%s", url.PathEscape(params.Namespace.Value))
+	// Custom code can change params before they're sent by declaring an unexported
+	// method that returns a modified copy, in a file of its own:
+	//
+	//	func (r NamespaceWriteParams) beforeSend() NamespaceWriteParams
+	if hook, ok := any(params).(interface {
+		beforeSend() NamespaceWriteParams
+	}); ok {
+		params = hook.beforeSend()
+	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -840,6 +944,7 @@ func (r *CopyFromNamespaceOperationResult) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The copy succeeded.
 type CopyFromNamespaceOperationResultSuccess struct {
 	// The copy succeeded, with the result of its write.
 	Success WriteResult `json:"success" api:"required"`
@@ -857,6 +962,7 @@ func (r *CopyFromNamespaceOperationResultSuccess) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The copy failed.
 type CopyFromNamespaceOperationResultError struct {
 	// The copy failed, with its error.
 	Error OperationError `json:"error" api:"required"`
@@ -880,9 +986,11 @@ func (r *CopyFromNamespaceOperationResultError) UnmarshalJSON(data []byte) error
 type CopyFromNamespaceParams struct {
 	// The namespace to copy documents from.
 	SourceNamespace string `json:"source_namespace" api:"required"`
-	// (Optional) An API key for the organization containing the source namespace
+	// (Optional) An API key for the organization containing the source namespace. Omit
+	// to copy from the same organization.
 	SourceAPIKey param.Opt[string] `json:"source_api_key,omitzero"`
-	// (Optional) The region of the source namespace.
+	// (Optional) The region of the source namespace, e.g. `aws-us-east-1`. Omit to
+	// copy from the same region.
 	SourceRegion param.Opt[string] `json:"source_region,omitzero"`
 	paramObj
 }
@@ -1154,11 +1262,11 @@ type FullTextSearchConfig struct {
 	// Language-specific stemming for the text. Defaults to `false` (i.e., do not
 	// stem).
 	Stemming bool `json:"stemming"`
-	// The tokenizer to use for full-text search on an attribute. Defaults to
-	// `word_v4`.
+	// The tokenizer to use for full-text search on an attribute. Defaults to `word_v4`
+	// for new namespaces.
 	//
 	// Any of "pre_tokenized_array", "word_v0", "word_v1", "word_v2", "word_v3",
-	// "word_v4".
+	// "word_v4", "whitespace", "smartcn", "kuromoji", "nori".
 	Tokenizer Tokenizer `json:"tokenizer"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1219,11 +1327,11 @@ type FullTextSearchConfigParam struct {
 	// "greek", "hungarian", "italian", "norwegian", "portuguese", "romanian",
 	// "russian", "spanish", "swedish", "tamil", "turkish".
 	Language Language `json:"language,omitzero"`
-	// The tokenizer to use for full-text search on an attribute. Defaults to
-	// `word_v4`.
+	// The tokenizer to use for full-text search on an attribute. Defaults to `word_v4`
+	// for new namespaces.
 	//
 	// Any of "pre_tokenized_array", "word_v0", "word_v1", "word_v2", "word_v3",
-	// "word_v4".
+	// "word_v4", "whitespace", "smartcn", "kuromoji", "nori".
 	Tokenizer Tokenizer `json:"tokenizer,omitzero"`
 	paramObj
 }
@@ -1480,7 +1588,8 @@ func (r *LimitPerParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Metadata about a namespace.
+// Metadata about a namespace: its schema, size, timestamps, index status, and
+// configuration.
 type NamespaceMetadata struct {
 	// The approximate number of logical bytes in the namespace.
 	ApproxLogicalBytes int64 `json:"approx_logical_bytes" api:"required"`
@@ -1494,8 +1603,11 @@ type NamespaceMetadata struct {
 	Index NamespaceMetadataIndex `json:"index" api:"required"`
 	// The schema of the namespace.
 	Schema map[string]AttributeSchemaConfig `json:"schema" api:"required"`
-	// The timestamp when the namespace was last modified by a write operation.
+	// The timestamp of the last write or schema change to the namespace, whichever is
+	// later.
 	UpdatedAt time.Time `json:"updated_at" api:"required" format:"date-time"`
+	// The timestamp of the last write to the namespace.
+	LastWriteAt time.Time `json:"last_write_at" format:"date-time"`
 	// Configuration for namespace pinning, along with the current status of the pinned
 	// namespace.
 	Pinning NamespaceMetadataPinning `json:"pinning"`
@@ -1515,6 +1627,7 @@ type NamespaceMetadata struct {
 		Index              respjson.Field
 		Schema             respjson.Field
 		UpdatedAt          respjson.Field
+		LastWriteAt        respjson.Field
 		Pinning            respjson.Field
 		ReadOnly           respjson.Field
 		Sharding           respjson.Field
@@ -1706,10 +1819,13 @@ type OperationErrorDetail struct {
 	Error string `json:"error" api:"required"`
 	// The status of the request.
 	Status constant.Error `json:"status" default:"error"`
+	// A link to the docs page that explains the error. Only present on some errors.
+	HelpURL string `json:"help_url"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Error       respjson.Field
 		Status      respjson.Field
+		HelpURL     respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -1786,7 +1902,7 @@ func (r *QueryBilling) UnmarshalJSON(data []byte) error {
 
 // The performance information for a query.
 type QueryPerformance struct {
-	// the approximate number of documents in the namespace.
+	// The approximate number of documents in the namespace.
 	ApproxNamespaceSize int64 `json:"approx_namespace_size" api:"required"`
 	// The ratio of cache hits to total cache lookups.
 	CacheHitRatio float64 `json:"cache_hit_ratio" api:"required"`
@@ -1869,7 +1985,7 @@ func (r *RerankModelParams) UnmarshalJSON(data []byte) error {
 type Row map[string]any
 type RowParam Row
 
-// Configuration options for RRF.
+// Configuration options for reciprocal rank fusion (RRF).
 type RrfParams struct {
 	// RRF rank constant (`k`). Must be greater than zero. Defaults to `60`.
 	RankConstant param.Opt[int64] `json:"rank_constant,omitzero"`
@@ -1962,8 +2078,8 @@ const (
 	SparseDistanceMetricDotProduct SparseDistanceMetric = "dot_product"
 )
 
-// The tokenizer to use for full-text search on an attribute. Defaults to
-// `word_v4`.
+// The tokenizer to use for full-text search on an attribute. Defaults to `word_v4`
+// for new namespaces.
 type Tokenizer string
 
 const (
@@ -1973,6 +2089,10 @@ const (
 	TokenizerWordV2            Tokenizer = "word_v2"
 	TokenizerWordV3            Tokenizer = "word_v3"
 	TokenizerWordV4            Tokenizer = "word_v4"
+	TokenizerWhitespace        Tokenizer = "whitespace"
+	TokenizerSmartcn           Tokenizer = "smartcn"
+	TokenizerKuromoji          Tokenizer = "kuromoji"
+	TokenizerNori              Tokenizer = "nori"
 )
 
 // Vector contains all possible properties and values from [[]float32], [string].
@@ -2044,7 +2164,7 @@ func (u *VectorParam) asAny() any {
 	return nil
 }
 
-// The encoding to use for vectors in the response.
+// The encoding to use for vectors in the response. Defaults to `float`.
 type VectorEncoding string
 
 const (
@@ -2347,8 +2467,12 @@ func (r *NamespaceMultiQueryResponse) UnmarshalJSON(data []byte) error {
 // well, `aggregation_groups` holds one object per group instead, with its group
 // key and the value of each aggregation.
 type NamespaceMultiQueryResponseResult struct {
+	// One object per group, sorted by group key. Only present when both `aggregate_by`
+	// and `group_by` are set.
 	AggregationGroups []AggregationGroup `json:"aggregation_groups"`
-	Aggregations      map[string]any     `json:"aggregations"`
+	// Maps the label of each aggregation in `aggregate_by` to its computed value. Only
+	// present when `aggregate_by` is set without `group_by`.
+	Aggregations map[string]any `json:"aggregations"`
 	// The documents that matched the query, ordered by `rank_by`. Only present when
 	// `rank_by` is set.
 	Rows []Row `json:"rows"`
@@ -2376,9 +2500,13 @@ type NamespaceQueryResponse struct {
 	// The billing information for a query.
 	Billing QueryBilling `json:"billing" api:"required"`
 	// The performance information for a query.
-	Performance       QueryPerformance   `json:"performance" api:"required"`
+	Performance QueryPerformance `json:"performance" api:"required"`
+	// One object per group, sorted by group key. Only present when both `aggregate_by`
+	// and `group_by` are set.
 	AggregationGroups []AggregationGroup `json:"aggregation_groups"`
-	Aggregations      map[string]any     `json:"aggregations"`
+	// Maps the label of each aggregation in `aggregate_by` to its computed value. Only
+	// present when `aggregate_by` is set without `group_by`.
+	Aggregations map[string]any `json:"aggregations"`
 	// The documents that matched the query, ordered by `rank_by`. Only present when
 	// `rank_by` is set.
 	Rows []Row `json:"rows"`
@@ -2400,7 +2528,7 @@ func (r *NamespaceQueryResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// The response to a successful cache warm request.
+// The response to a successful recall evaluation.
 type NamespaceRecallResponse struct {
 	// The average number of documents retrieved by the approximate nearest neighbor
 	// searches.
@@ -2554,9 +2682,11 @@ type NamespaceCopyFromParams struct {
 	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
 	// The namespace to copy documents from.
 	SourceNamespace string `json:"source_namespace" api:"required"`
-	// (Optional) An API key for the organization containing the source namespace
+	// (Optional) An API key for the organization containing the source namespace. Omit
+	// to copy from the same organization.
 	SourceAPIKey param.Opt[string] `json:"source_api_key,omitzero"`
-	// (Optional) The region of the source namespace.
+	// (Optional) The region of the source namespace, e.g. `aws-us-east-1`. Omit to
+	// copy from the same region.
 	SourceRegion param.Opt[string] `json:"source_region,omitzero"`
 	// (Optional) The encryption configuration for the destination namespace.
 	DestEncryption EncryptionParam `json:"dest_encryption,omitzero"`
@@ -2589,7 +2719,7 @@ type NamespaceExplainQueryParams struct {
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
 	Offset param.Opt[int64] `json:"offset,omitzero"`
-	// The number of results to return.
+	// Alias for `limit.total`. The number of results to return.
 	TopK param.Opt[int64] `json:"top_k,omitzero"`
 	// Aggregations to compute over all documents in the namespace that match the
 	// filters.
@@ -2615,11 +2745,13 @@ type NamespaceExplainQueryParams struct {
 	GroupBy []GroupBy `json:"group_by,omitzero"`
 	// Whether to include attributes in the response.
 	IncludeAttributes IncludeAttributesParam `json:"include_attributes,omitzero"`
-	// Limits the documents returned by a query.
+	// Limits the documents returned. Either a total, or an object that can also limit
+	// how many documents share the same attribute values. With a model `rerank_by`,
+	// sets how many candidates to retrieve before reranking.
 	Limit LimitParam `json:"limit,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy RankBy `json:"rank_by,omitzero"`
-	// The encoding to use for vectors in the response.
+	// The encoding to use for vectors in the response. Defaults to `float`.
 	//
 	// Any of "float", "base64".
 	VectorEncoding VectorEncoding `json:"vector_encoding,omitzero"`
@@ -2741,8 +2873,9 @@ type NamespaceMetadataParams struct {
 }
 
 type NamespaceMultiQueryParams struct {
-	Namespace param.Opt[string]                `path:"namespace,omitzero" api:"required" json:"-"`
-	Queries   []NamespaceMultiQueryParamsQuery `json:"queries,omitzero" api:"required"`
+	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
+	// The queries to run. Each query has the same parameters as a single query.
+	Queries []NamespaceMultiQueryParamsQuery `json:"queries,omitzero" api:"required"`
 	// Number of reranked documents to skip before returning results. Requires
 	// `rerank_by` and `limit`.
 	Offset param.Opt[int64] `json:"offset,omitzero"`
@@ -2752,7 +2885,7 @@ type NamespaceMultiQueryParams struct {
 	Limit RerankLimitParam `json:"limit,omitzero"`
 	// How to combine the rows returned by each sub-query into a single ranked list.
 	RerankBy RerankBy `json:"rerank_by,omitzero"`
-	// The encoding to use for vectors in the response.
+	// The encoding to use for vectors in the response. Defaults to `float`.
 	//
 	// Any of "float", "base64".
 	VectorEncoding VectorEncoding `json:"vector_encoding,omitzero"`
@@ -2772,7 +2905,7 @@ type NamespaceMultiQueryParamsQuery struct {
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
 	Offset param.Opt[int64] `json:"offset,omitzero"`
-	// The number of results to return.
+	// Alias for `limit.total`. The number of results to return.
 	TopK param.Opt[int64] `json:"top_k,omitzero"`
 	// Aggregations to compute over all documents in the namespace that match the
 	// filters.
@@ -2796,7 +2929,9 @@ type NamespaceMultiQueryParamsQuery struct {
 	GroupBy []GroupBy `json:"group_by,omitzero"`
 	// Whether to include attributes in the response.
 	IncludeAttributes IncludeAttributesParam `json:"include_attributes,omitzero"`
-	// Limits the documents returned by a query.
+	// Limits the documents returned. Either a total, or an object that can also limit
+	// how many documents share the same attribute values. With a model `rerank_by`,
+	// sets how many candidates to retrieve before reranking.
 	Limit LimitParam `json:"limit,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy any `json:"rank_by,omitzero"`
@@ -2917,7 +3052,7 @@ type NamespaceQueryParams struct {
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
 	Offset param.Opt[int64] `json:"offset,omitzero"`
-	// The number of results to return.
+	// Alias for `limit.total`. The number of results to return.
 	TopK param.Opt[int64] `json:"top_k,omitzero"`
 	// Aggregations to compute over all documents in the namespace that match the
 	// filters.
@@ -2943,13 +3078,15 @@ type NamespaceQueryParams struct {
 	GroupBy []GroupBy `json:"group_by,omitzero"`
 	// Whether to include attributes in the response.
 	IncludeAttributes IncludeAttributesParam `json:"include_attributes,omitzero"`
-	// Limits the documents returned by a query.
+	// Limits the documents returned. Either a total, or an object that can also limit
+	// how many documents share the same attribute values. With a model `rerank_by`,
+	// sets how many candidates to retrieve before reranking.
 	Limit LimitParam `json:"limit,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy RankBy `json:"rank_by,omitzero"`
 	// Rerank retrieved candidates with a model.
 	RerankBy RerankModelParams `json:"rerank_by,omitzero"`
-	// The encoding to use for vectors in the response.
+	// The encoding to use for vectors in the response. Defaults to `float`.
 	//
 	// Any of "float", "base64".
 	VectorEncoding VectorEncoding `json:"vector_encoding,omitzero"`
@@ -3065,7 +3202,8 @@ type NamespaceRecallParams struct {
 	// Include ground truth data (query vectors and true nearest neighbors) in the
 	// response.
 	IncludeGroundTruth param.Opt[bool] `json:"include_ground_truth,omitzero"`
-	// The number of searches to run.
+	// The number of searches to run. Defaults to 25 when `rank_by` is omitted. When
+	// `rank_by` is set, omit `num` or set it to 1.
 	Num param.Opt[int64] `json:"num,omitzero"`
 	// Search for `top_k` nearest neighbors.
 	TopK param.Opt[int64] `json:"top_k,omitzero"`
@@ -3094,9 +3232,11 @@ type NamespaceStartCopyFromParams struct {
 	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
 	// The namespace to copy documents from.
 	SourceNamespace string `json:"source_namespace" api:"required"`
-	// (Optional) An API key for the organization containing the source namespace
+	// (Optional) An API key for the organization containing the source namespace. Omit
+	// to copy from the same organization.
 	SourceAPIKey param.Opt[string] `json:"source_api_key,omitzero"`
-	// (Optional) The region of the source namespace.
+	// (Optional) The region of the source namespace, e.g. `aws-us-east-1`. Omit to
+	// copy from the same region.
 	SourceRegion param.Opt[string] `json:"source_region,omitzero"`
 	// (Optional) The encryption configuration for the destination namespace.
 	DestEncryption EncryptionParam `json:"dest_encryption,omitzero"`
@@ -3150,41 +3290,66 @@ type NamespaceWriteParams struct {
 	// does not exist. If omitted, a namespace is created by the first request that
 	// writes documents.
 	CreateNamespace param.Opt[bool] `json:"create_namespace,omitzero"`
-	// Allow partial completion when filter matches too many documents.
+	// If `true`, a `delete_by_filter` that matches more than the maximum number of
+	// documents (see https://turbopuffer.com/docs/limits) deletes up to that maximum,
+	// and sets `rows_remaining` in the response if more documents may match. Repeat
+	// the request to delete the rest. If `false`, such a request fails and deletes
+	// nothing.
 	DeleteByFilterAllowPartial param.Opt[bool] `json:"delete_by_filter_allow_partial,omitzero"`
-	// Disables write throttling (HTTP 429 responses) during high-volume ingestion.
+	// Disables write throttling (HTTP 429 responses) when a namespace's unindexed data
+	// exceeds its limit, such as during initial data loading or bulk updates. While
+	// over the limit, strongly consistent queries fail, so use eventual consistency
+	// instead, which searches only part of the unindexed data.
 	DisableBackpressure param.Opt[bool] `json:"disable_backpressure,omitzero"`
-	// Allow partial completion when filter matches too many documents.
+	// If `true`, a `patch_by_filter` that matches more than the maximum number of
+	// documents (see https://turbopuffer.com/docs/limits) patches up to that maximum,
+	// and sets `rows_remaining` in the response if more documents may match. Repeat
+	// the request to patch the rest. If `false`, such a request fails and patches
+	// nothing.
 	PatchByFilterAllowPartial param.Opt[bool] `json:"patch_by_filter_allow_partial,omitzero"`
 	// If true, return the IDs of affected rows (deleted, patched, upserted) in the
 	// response. For filtered and conditional writes, only IDs for writes that
 	// succeeded will be included.
 	ReturnAffectedIDs param.Opt[bool] `json:"return_affected_ids,omitzero"`
-	// The namespace to create an instant, copy-on-write clone of.
+	// Creates an instant, copy-on-write clone of another namespace. The destination
+	// namespace must be empty. After branching, writes to either namespace don't
+	// affect the other.
 	BranchFromNamespace BranchFromNamespaceParams `json:"branch_from_namespace,omitzero"`
-	// The namespace to copy documents from.
+	// Copies all documents from another namespace into this one. The destination
+	// namespace must be empty. Either the name of a namespace in the same organization
+	// and region, or a configuration object to copy from another organization or
+	// region.
 	CopyFromNamespace CopyFromNamespaceParams `json:"copy_from_namespace,omitzero"`
-	// The filter specifying which documents to delete.
+	// Deletes every document that matches this filter. Uses the same syntax as
+	// `filters` in a query. Applied before any other write operations in the same
+	// request. `delete_condition` doesn't apply to it.
 	DeleteByFilter Filter `json:"delete_by_filter,omitzero"`
 	// A condition evaluated against the current value of each document targeted by a
 	// delete write. Only documents that pass the condition are deleted.
 	DeleteCondition Filter `json:"delete_condition,omitzero"`
-	Deletes         []any  `json:"deletes,omitzero"`
+	// The IDs of documents to delete.
+	Deletes []any `json:"deletes,omitzero"`
 	// A function used to calculate vector similarity.
 	//
 	// Any of "cosine_distance", "euclidean_squared".
 	DistanceMetric DistanceMetric `json:"distance_metric,omitzero"`
 	// The encryption configuration for a namespace.
 	Encryption EncryptionParam `json:"encryption,omitzero"`
-	// Sets the attributes in `patch` on every document that matches `filters`.
+	// Sets the attributes in `patch` on every document that matches `filters`. Applied
+	// after `delete_by_filter` but before any other write operations in the same
+	// request.
 	PatchByFilter NamespaceWriteParamsPatchByFilter `json:"patch_by_filter,omitzero"`
-	// A list of documents in columnar format. Each key is a column name, mapped to an
-	// array of values for that column.
+	// Documents to patch, in a columnar format. Like `upsert_columns`, but only the
+	// specified attributes are written. Patches to IDs that don't exist are ignored.
+	// Vector attributes and embedding sources can't be patched.
 	PatchColumns ColumnsParam `json:"patch_columns,omitzero"`
 	// A condition evaluated against the current value of each document targeted by a
 	// patch write. Only documents that pass the condition are patched.
-	PatchCondition Filter     `json:"patch_condition,omitzero"`
-	PatchRows      []RowParam `json:"patch_rows,omitzero"`
+	PatchCondition Filter `json:"patch_condition,omitzero"`
+	// Documents to patch, in a row-based format. Like `upsert_rows`, but only the
+	// specified attributes are written. Patches to IDs that don't exist are ignored.
+	// Vector attributes and embedding sources can't be patched.
+	PatchRows []RowParam `json:"patch_rows,omitzero"`
 	// The schema of the attributes attached to the documents.
 	Schema map[string]AttributeSchemaParam `json:"schema,omitzero"`
 	// Configuration for namespace sharding, which partitions a namespace's documents
@@ -3192,13 +3357,18 @@ type NamespaceWriteParams struct {
 	// single machine. Sharding can only be configured on a namespace's inaugural
 	// write, and cannot be added to or changed on an existing namespace.
 	Sharding ShardingConfigParam `json:"sharding,omitzero"`
-	// A list of documents in columnar format. Each key is a column name, mapped to an
-	// array of values for that column.
+	// Documents to upsert, in a columnar format. Existing documents with matching IDs
+	// are overwritten entirely. Use `patch_columns` to update only specific
+	// attributes.
 	UpsertColumns ColumnsParam `json:"upsert_columns,omitzero"`
 	// A condition evaluated against the current value of each document targeted by an
 	// upsert write. Only documents that pass the condition are upserted.
-	UpsertCondition Filter     `json:"upsert_condition,omitzero"`
-	UpsertRows      []RowParam `json:"upsert_rows,omitzero"`
+	UpsertCondition Filter `json:"upsert_condition,omitzero"`
+	// Documents to upsert, in a row-based format. Each row has an `id` and any number
+	// of other attributes. Existing documents with matching IDs are overwritten
+	// entirely. Use `patch_rows` to update only specific attributes. If the namespace
+	// has vector attributes, every document must include all of them.
+	UpsertRows []RowParam `json:"upsert_rows,omitzero"`
 	paramObj
 }
 
@@ -3210,13 +3380,17 @@ func (r *NamespaceWriteParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Sets the attributes in `patch` on every document that matches `filters`.
+// Sets the attributes in `patch` on every document that matches `filters`. Applied
+// after `delete_by_filter` but before any other write operations in the same
+// request.
 //
 // The properties Filters, Patch are required.
 type NamespaceWriteParamsPatchByFilter struct {
 	// Filter by attributes. Same syntax as the query endpoint.
-	Filters Filter         `json:"filters,omitzero" api:"required"`
-	Patch   map[string]any `json:"patch,omitzero" api:"required"`
+	Filters Filter `json:"filters,omitzero" api:"required"`
+	// The attributes to set on each matching document, mapped to their new values.
+	// Vector attributes and embedding sources can't be patched.
+	Patch map[string]any `json:"patch,omitzero" api:"required"`
 	paramObj
 }
 
