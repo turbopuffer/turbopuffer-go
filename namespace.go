@@ -850,23 +850,23 @@ func (r *ContainsAnyTokenFilterParams) UnmarshalJSON(data []byte) error {
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 type CopyFromNamespaceOperation struct {
-	Token     string    `json:"token"`
 	StartTime time.Time `json:"start_time"`
 	// Any of "running", "finished".
 	Status string `json:"status"`
-	Type   string `json:"type"`
+	Token  string `json:"token"`
 	// This field is from variant [CopyFromNamespaceOperationRunning].
 	Progress string `json:"progress"`
+	Type     string `json:"type"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
 	FinishTime time.Time `json:"finish_time"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
 	Result CopyFromNamespaceOperationResult `json:"result"`
 	JSON   struct {
-		Token      respjson.Field
 		StartTime  respjson.Field
 		Status     respjson.Field
-		Type       respjson.Field
+		Token      respjson.Field
 		Progress   respjson.Field
+		Type       respjson.Field
 		FinishTime respjson.Field
 		Result     respjson.Field
 		raw        string
@@ -920,23 +920,23 @@ func (r *CopyFromNamespaceOperation) UnmarshalJSON(data []byte) error {
 
 // The copy is still in progress.
 type CopyFromNamespaceOperationRunning struct {
-	// The token to use when polling the operation.
-	Token string `json:"token" api:"required"`
 	// The time at which the operation started.
 	StartTime time.Time        `json:"start_time" api:"required" format:"date-time"`
 	Status    constant.Running `json:"status" default:"running"`
-	// The kind of operation identified by the token.
-	Type string `json:"type" api:"required"`
+	// The token to use when polling the operation.
+	Token string `json:"token"`
 	// A freeform description of the operation's progress. May be absent, and its
 	// format may change.
 	Progress string `json:"progress"`
+	// The kind of operation identified by the token.
+	Type string `json:"type"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Token       respjson.Field
 		StartTime   respjson.Field
 		Status      respjson.Field
-		Type        respjson.Field
+		Token       respjson.Field
 		Progress    respjson.Field
+		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
