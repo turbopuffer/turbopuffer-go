@@ -13,9 +13,11 @@ import (
 	"time"
 
 	"github.com/turbopuffer/turbopuffer-go/v2/internal/apijson"
+	"github.com/turbopuffer/turbopuffer-go/v2/internal/apiquery"
 	shimjson "github.com/turbopuffer/turbopuffer-go/v2/internal/encoding/json"
 	"github.com/turbopuffer/turbopuffer-go/v2/internal/requestconfig"
 	"github.com/turbopuffer/turbopuffer-go/v2/option"
+	"github.com/turbopuffer/turbopuffer-go/v2/packages/pagination"
 	"github.com/turbopuffer/turbopuffer-go/v2/packages/param"
 	"github.com/turbopuffer/turbopuffer-go/v2/packages/respjson"
 	"github.com/turbopuffer/turbopuffer-go/v2/shared/constant"
@@ -199,6 +201,64 @@ func (r *NamespaceService) MultiQuery(ctx context.Context, params NamespaceMulti
 	}
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
+}
+
+// Retrieve the current status of an asynchronous operation and its result once it
+// finishes. See https://turbopuffer.com/docs/operations.
+func (r *NamespaceService) Operation(ctx context.Context, token string, query NamespaceOperationParams, opts ...option.RequestOption) (res *Operation, err error) {
+	opts = slices.Concat(r.Options, opts)
+	precfg, err := requestconfig.PreRequestOptions(opts...)
+	if err != nil {
+		return nil, err
+	}
+	requestconfig.UseDefaultParam(&query.Namespace, precfg.DefaultNamespace)
+	if query.Namespace.Value == "" {
+		err = errors.New("missing required namespace parameter")
+		return nil, err
+	}
+	if token == "" {
+		err = errors.New("missing required token parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/namespaces/%s/operations/%s", url.PathEscape(query.Namespace.Value), url.PathEscape(token))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
+	return res, err
+}
+
+// List running and recently finished asynchronous operations in a namespace,
+// ordered by start time. Requires an API key with admin permissions. Poll an
+// individual operation by token for its result.
+func (r *NamespaceService) Operations(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) (res *pagination.OperationPage[OperationSummary], err error) {
+	var raw *http.Response
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
+	precfg, err := requestconfig.PreRequestOptions(opts...)
+	if err != nil {
+		return nil, err
+	}
+	requestconfig.UseDefaultParam(&params.Namespace, precfg.DefaultNamespace)
+	if params.Namespace.Value == "" {
+		err = errors.New("missing required namespace parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/namespaces/%s/operations", url.PathEscape(params.Namespace.Value))
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
+	if err != nil {
+		return nil, err
+	}
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+// List running and recently finished asynchronous operations in a namespace,
+// ordered by start time. Requires an API key with admin permissions. Poll an
+// individual operation by token for its result.
+func (r *NamespaceService) OperationsAutoPaging(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) *pagination.OperationPageAutoPager[OperationSummary] {
+	return pagination.NewOperationPageAutoPager(r.Operations(ctx, params, opts...))
 }
 
 // Retrieve the current status of a copy operation. See
@@ -832,9 +892,11 @@ func (r *ContainsAnyTokenFilterParams) UnmarshalJSON(data []byte) error {
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 type CopyFromNamespaceOperation struct {
+	Token     string    `json:"token"`
 	StartTime time.Time `json:"start_time"`
 	// Any of "running", "finished".
 	Status string `json:"status"`
+	Type   string `json:"type"`
 	// This field is from variant [CopyFromNamespaceOperationRunning].
 	Progress string `json:"progress"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
@@ -842,8 +904,10 @@ type CopyFromNamespaceOperation struct {
 	// This field is from variant [CopyFromNamespaceOperationFinished].
 	Result CopyFromNamespaceOperationResult `json:"result"`
 	JSON   struct {
+		Token      respjson.Field
 		StartTime  respjson.Field
 		Status     respjson.Field
+		Type       respjson.Field
 		Progress   respjson.Field
 		FinishTime respjson.Field
 		Result     respjson.Field
@@ -898,16 +962,22 @@ func (r *CopyFromNamespaceOperation) UnmarshalJSON(data []byte) error {
 
 // The copy is still in progress.
 type CopyFromNamespaceOperationRunning struct {
+	// The token to use when polling the operation.
+	Token string `json:"token" api:"required"`
 	// The time at which the operation started.
 	StartTime time.Time        `json:"start_time" api:"required" format:"date-time"`
 	Status    constant.Running `json:"status" default:"running"`
+	// The kind of operation identified by the token.
+	Type string `json:"type" api:"required"`
 	// A freeform description of the operation's progress. May be absent, and its
 	// format may change.
 	Progress string `json:"progress"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		Token       respjson.Field
 		StartTime   respjson.Field
 		Status      respjson.Field
+		Type        respjson.Field
 		Progress    respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
@@ -922,6 +992,8 @@ func (r *CopyFromNamespaceOperationRunning) UnmarshalJSON(data []byte) error {
 
 // The copy has finished, successfully or not.
 type CopyFromNamespaceOperationFinished struct {
+	// The token to use when polling the operation.
+	Token string `json:"token" api:"required"`
 	// The time at which the operation finished.
 	FinishTime time.Time `json:"finish_time" api:"required" format:"date-time"`
 	// The result of the copy.
@@ -929,12 +1001,16 @@ type CopyFromNamespaceOperationFinished struct {
 	// The time at which the operation started.
 	StartTime time.Time         `json:"start_time" api:"required" format:"date-time"`
 	Status    constant.Finished `json:"status" default:"finished"`
+	// The kind of operation identified by the token.
+	Type string `json:"type" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		Token       respjson.Field
 		FinishTime  respjson.Field
 		Result      respjson.Field
 		StartTime   respjson.Field
 		Status      respjson.Field
+		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -1828,6 +1904,25 @@ func (r *NamespaceMetadataPatchParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The current status of an asynchronous operation and its result once finished.
+type Operation struct {
+	// The result of the operation. Present only when the status is finished.
+	Result OperationResult `json:"result"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Result      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+	OperationSummary
+}
+
+// Returns the unmodified JSON received from the API
+func (r Operation) RawJSON() string { return r.JSON.raw }
+func (r *Operation) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // The error of an asynchronous operation that failed.
 type OperationError struct {
 	// The response to an unsuccessful request.
@@ -1872,6 +1967,119 @@ func (r OperationErrorDetail) RawJSON() string { return r.JSON.raw }
 func (r *OperationErrorDetail) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
+
+// OperationResult contains all possible properties and values from
+// [OperationResultSuccess], [OperationResultError].
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type OperationResult struct {
+	// This field is from variant [OperationResultSuccess].
+	Success any `json:"success"`
+	// This field is from variant [OperationResultError].
+	Error OperationError `json:"error"`
+	JSON  struct {
+		Success respjson.Field
+		Error   respjson.Field
+		raw     string
+	} `json:"-"`
+}
+
+func (u OperationResult) AsSuccess() (v OperationResultSuccess) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u OperationResult) AsError() (v OperationResultError) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u OperationResult) RawJSON() string { return u.JSON.raw }
+
+func (r *OperationResult) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The operation succeeded.
+type OperationResultSuccess struct {
+	// The response body for the operation. Its shape depends on the operation type.
+	Success any `json:"success" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Success     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OperationResultSuccess) RawJSON() string { return r.JSON.raw }
+func (r *OperationResultSuccess) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The operation failed.
+type OperationResultError struct {
+	// The error of an asynchronous operation that failed.
+	Error OperationError `json:"error" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Error       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OperationResultError) RawJSON() string { return r.JSON.raw }
+func (r *OperationResultError) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// A summary of an asynchronous operation in a namespace.
+type OperationSummary struct {
+	// The token to use when polling the operation.
+	Token string `json:"token" api:"required"`
+	// The time at which the operation started.
+	StartTime time.Time `json:"start_time" api:"required" format:"date-time"`
+	// The last recorded status. Finished operations may have succeeded or failed.
+	//
+	// Any of "running", "finished".
+	Status OperationSummaryStatus `json:"status" api:"required"`
+	// The kind of operation, such as copy_from_namespace or recall.
+	Type string `json:"type" api:"required"`
+	// The time at which the operation finished. Only present for finished operations.
+	FinishTime time.Time `json:"finish_time" format:"date-time"`
+	// A freeform description of the operation's progress. Only running operations may
+	// include this field, and its format may change.
+	Progress string `json:"progress"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Token       respjson.Field
+		StartTime   respjson.Field
+		Status      respjson.Field
+		Type        respjson.Field
+		FinishTime  respjson.Field
+		Progress    respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OperationSummary) RawJSON() string { return r.JSON.raw }
+func (r *OperationSummary) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The last recorded status. Finished operations may have succeeded or failed.
+type OperationSummaryStatus string
+
+const (
+	OperationSummaryStatusRunning  OperationSummaryStatus = "running"
+	OperationSummaryStatusFinished OperationSummaryStatus = "finished"
+)
 
 // Configuration for namespace pinning.
 type PinningConfig struct {
@@ -3109,6 +3317,29 @@ func (r NamespaceMultiQueryParamsConsistencyEventual) MarshalJSON() (data []byte
 }
 func (r *NamespaceMultiQueryParamsConsistencyEventual) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+type NamespaceOperationParams struct {
+	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
+	paramObj
+}
+
+type NamespaceOperationsParams struct {
+	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
+	// Pass next_cursor from the previous response to retrieve the next page.
+	Cursor param.Opt[string] `query:"cursor,omitzero" json:"-"`
+	// The maximum number of operations to return per page.
+	PageSize param.Opt[int64] `query:"page_size,omitzero" json:"-"`
+	paramObj
+}
+
+// URLQuery serializes [NamespaceOperationsParams]'s query parameters as
+// `url.Values`.
+func (r NamespaceOperationsParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 type NamespacePollCopyFromParams struct {
