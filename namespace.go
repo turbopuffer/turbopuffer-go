@@ -203,6 +203,28 @@ func (r *NamespaceService) MultiQuery(ctx context.Context, params NamespaceMulti
 	return res, err
 }
 
+// Retrieve the current status of an asynchronous operation and its result once it
+// finishes. See https://turbopuffer.com/docs/operations.
+func (r *NamespaceService) Operation(ctx context.Context, token string, query NamespaceOperationParams, opts ...option.RequestOption) (res *Operation, err error) {
+	opts = slices.Concat(r.Options, opts)
+	precfg, err := requestconfig.PreRequestOptions(opts...)
+	if err != nil {
+		return nil, err
+	}
+	requestconfig.UseDefaultParam(&query.Namespace, precfg.DefaultNamespace)
+	if query.Namespace.Value == "" {
+		err = errors.New("missing required namespace parameter")
+		return nil, err
+	}
+	if token == "" {
+		err = errors.New("missing required token parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/namespaces/%s/operations/%s", url.PathEscape(query.Namespace.Value), url.PathEscape(token))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
+	return res, err
+}
+
 // List running and recently finished asynchronous operations in a namespace,
 // ordered by start time. Requires an API key with admin permissions. Poll an
 // individual operation by token for its result.
@@ -1840,6 +1862,25 @@ func (r *NamespaceMetadataPatchParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The current status of an asynchronous operation and its result once finished.
+type Operation struct {
+	// The result of the operation. Present only when the status is finished.
+	Result OperationResult `json:"result"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Result      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+	OperationSummary
+}
+
+// Returns the unmodified JSON received from the API
+func (r Operation) RawJSON() string { return r.JSON.raw }
+func (r *Operation) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // The error of an asynchronous operation that failed.
 type OperationError struct {
 	// The response to an unsuccessful request.
@@ -1882,6 +1923,75 @@ type OperationErrorDetail struct {
 // Returns the unmodified JSON received from the API
 func (r OperationErrorDetail) RawJSON() string { return r.JSON.raw }
 func (r *OperationErrorDetail) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// OperationResult contains all possible properties and values from
+// [OperationResultSuccess], [OperationResultError].
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type OperationResult struct {
+	// This field is from variant [OperationResultSuccess].
+	Success any `json:"success"`
+	// This field is from variant [OperationResultError].
+	Error OperationError `json:"error"`
+	JSON  struct {
+		Success respjson.Field
+		Error   respjson.Field
+		raw     string
+	} `json:"-"`
+}
+
+func (u OperationResult) AsSuccess() (v OperationResultSuccess) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u OperationResult) AsError() (v OperationResultError) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u OperationResult) RawJSON() string { return u.JSON.raw }
+
+func (r *OperationResult) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The operation succeeded.
+type OperationResultSuccess struct {
+	// The response body for the operation. Its shape depends on the operation type.
+	Success any `json:"success" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Success     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OperationResultSuccess) RawJSON() string { return r.JSON.raw }
+func (r *OperationResultSuccess) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The operation failed.
+type OperationResultError struct {
+	// The error of an asynchronous operation that failed.
+	Error OperationError `json:"error" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Error       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OperationResultError) RawJSON() string { return r.JSON.raw }
+func (r *OperationResultError) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -3132,6 +3242,11 @@ func (r NamespaceMultiQueryParamsConsistencyEventual) MarshalJSON() (data []byte
 }
 func (r *NamespaceMultiQueryParamsConsistencyEventual) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+type NamespaceOperationParams struct {
+	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
+	paramObj
 }
 
 type NamespaceOperationsParams struct {
