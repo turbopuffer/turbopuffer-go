@@ -2717,9 +2717,8 @@ type NamespaceDeleteAllParams struct {
 
 type NamespaceExplainQueryParams struct {
 	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
-	// Maximum vector distance for returned results (inclusive). Documents with a
-	// distance greater than `max_distance` are excluded. Supported only in v2 vector
-	// queries.
+	// Maximum vector distance for returned results (inclusive). Only for vector
+	// `rank_by`.
 	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
@@ -2907,9 +2906,8 @@ func (r *NamespaceMultiQueryParams) UnmarshalJSON(data []byte) error {
 
 // Query, filter, full-text search and vector search documents.
 type NamespaceMultiQueryParamsQuery struct {
-	// Maximum vector distance for returned results (inclusive). Documents with a
-	// distance greater than `max_distance` are excluded. Supported only in v2 vector
-	// queries.
+	// Maximum vector distance for returned results (inclusive). Only for vector
+	// `rank_by`.
 	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
@@ -3058,9 +3056,8 @@ type NamespacePollCopyFromParams struct {
 
 type NamespaceQueryParams struct {
 	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
-	// Maximum vector distance for returned results (inclusive). Documents with a
-	// distance greater than `max_distance` are excluded. Supported only in v2 vector
-	// queries.
+	// Maximum vector distance for returned results (inclusive). Only for vector
+	// `rank_by`.
 	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
