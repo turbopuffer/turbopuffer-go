@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/turbopuffer/turbopuffer-go/v2/packages/param"
+	"github.com/turbopuffer/turbopuffer-go/v2/packages/respjson"
 )
 
 // Writes send vectors as base64 strings of their elements as little-endian
@@ -323,6 +324,9 @@ func toFloat32(v any) (float32, bool) {
 	case uint64:
 		return float32(v), true
 	case json.Number:
+		f, err := v.Float64()
+		return float32(f), err == nil
+	case respjson.Number:
 		f, err := v.Float64()
 		return float32(f), err == nil
 	}

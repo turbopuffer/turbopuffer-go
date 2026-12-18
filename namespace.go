@@ -204,7 +204,8 @@ func (r *NamespaceService) MultiQuery(ctx context.Context, params NamespaceMulti
 }
 
 // Retrieve the current status of an asynchronous operation and its result once it
-// finishes. See https://turbopuffer.com/docs/operations.
+// finishes. Requires an API key with the `read` role. See
+// https://turbopuffer.com/docs/operations.
 func (r *NamespaceService) Operation(ctx context.Context, token string, query NamespaceOperationParams, opts ...option.RequestOption) (res *Operation, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -226,9 +227,10 @@ func (r *NamespaceService) Operation(ctx context.Context, token string, query Na
 }
 
 // List running and recently finished asynchronous operations in a namespace,
-// ordered by start time. Requires an API key with admin permissions. Poll an
-// individual operation by token for its result.
-func (r *NamespaceService) Operations(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) (res *pagination.OperationPage[OperationSummary], err error) {
+// ordered by start time. Requires an API key with admin permissions. The list
+// omits the `result` field, even for finished operations. Poll an individual
+// operation by token for its result.
+func (r *NamespaceService) Operations(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) (res *pagination.OperationPage[Operation], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
@@ -255,9 +257,10 @@ func (r *NamespaceService) Operations(ctx context.Context, params NamespaceOpera
 }
 
 // List running and recently finished asynchronous operations in a namespace,
-// ordered by start time. Requires an API key with admin permissions. Poll an
-// individual operation by token for its result.
-func (r *NamespaceService) OperationsAutoPaging(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) *pagination.OperationPageAutoPager[OperationSummary] {
+// ordered by start time. Requires an API key with admin permissions. The list
+// omits the `result` field, even for finished operations. Poll an individual
+// operation by token for its result.
+func (r *NamespaceService) OperationsAutoPaging(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) *pagination.OperationPageAutoPager[Operation] {
 	return pagination.NewOperationPageAutoPager(r.Operations(ctx, params, opts...))
 }
 
@@ -856,20 +859,23 @@ type CopyFromNamespaceOperation struct {
 	Token  string `json:"token"`
 	// This field is from variant [CopyFromNamespaceOperationRunning].
 	Progress string `json:"progress"`
-	Type     string `json:"type"`
+	// This field is from variant [CopyFromNamespaceOperationRunning].
+	ProgressPercent float64 `json:"progress_percent"`
+	Type            string  `json:"type"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
 	FinishTime time.Time `json:"finish_time"`
 	// This field is from variant [CopyFromNamespaceOperationFinished].
 	Result CopyFromNamespaceOperationResult `json:"result"`
 	JSON   struct {
-		StartTime  respjson.Field
-		Status     respjson.Field
-		Token      respjson.Field
-		Progress   respjson.Field
-		Type       respjson.Field
-		FinishTime respjson.Field
-		Result     respjson.Field
-		raw        string
+		StartTime       respjson.Field
+		Status          respjson.Field
+		Token           respjson.Field
+		Progress        respjson.Field
+		ProgressPercent respjson.Field
+		Type            respjson.Field
+		FinishTime      respjson.Field
+		Result          respjson.Field
+		raw             string
 	} `json:"-"`
 }
 
@@ -928,17 +934,21 @@ type CopyFromNamespaceOperationRunning struct {
 	// A freeform description of the operation's progress. May be absent, and its
 	// format may change.
 	Progress string `json:"progress"`
+	// A best-effort estimation of the percentage of work completed, from 0 to 100. May
+	// not be present.
+	ProgressPercent float64 `json:"progress_percent"`
 	// The kind of operation identified by the token.
 	Type string `json:"type"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		StartTime   respjson.Field
-		Status      respjson.Field
-		Token       respjson.Field
-		Progress    respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		StartTime       respjson.Field
+		Status          respjson.Field
+		Token           respjson.Field
+		Progress        respjson.Field
+		ProgressPercent respjson.Field
+		Type            respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
 	} `json:"-"`
 }
 
@@ -1862,17 +1872,43 @@ func (r *NamespaceMetadataPatchParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// The current status of an asynchronous operation and its result once finished.
+// The current status of an asynchronous operation in a namespace.
 type Operation struct {
-	// The result of the operation. Present only when the status is finished.
+	// The token to use when polling the operation.
+	Token string `json:"token" api:"required"`
+	// The time at which the operation started.
+	StartTime time.Time `json:"start_time" api:"required" format:"date-time"`
+	// The last recorded status. Finished operations may have succeeded or failed.
+	//
+	// Any of "running", "finished".
+	Status OperationStatus `json:"status" api:"required"`
+	// The kind of operation, such as copy_from_namespace or recall.
+	Type string `json:"type" api:"required"`
+	// The time at which the operation finished. Only present for finished operations.
+	FinishTime time.Time `json:"finish_time" format:"date-time"`
+	// A freeform description of the operation's progress. Only running operations may
+	// include this field, and its format may change.
+	Progress string `json:"progress"`
+	// An estimate of the percentage of work completed, from 0 to 100. Only some
+	// running operations report this field. Check `status` to determine whether the
+	// operation has finished.
+	ProgressPercent float64 `json:"progress_percent"`
+	// The result of the operation. Only included when polling a finished operation by
+	// token.
 	Result OperationResult `json:"result"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Result      respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		Token           respjson.Field
+		StartTime       respjson.Field
+		Status          respjson.Field
+		Type            respjson.Field
+		FinishTime      respjson.Field
+		Progress        respjson.Field
+		ProgressPercent respjson.Field
+		Result          respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
 	} `json:"-"`
-	OperationSummary
 }
 
 // Returns the unmodified JSON received from the API
@@ -1880,6 +1916,14 @@ func (r Operation) RawJSON() string { return r.JSON.raw }
 func (r *Operation) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
+
+// The last recorded status. Finished operations may have succeeded or failed.
+type OperationStatus string
+
+const (
+	OperationStatusRunning  OperationStatus = "running"
+	OperationStatusFinished OperationStatus = "finished"
+)
 
 // The error of an asynchronous operation that failed.
 type OperationError struct {
@@ -1994,50 +2038,6 @@ func (r OperationResultError) RawJSON() string { return r.JSON.raw }
 func (r *OperationResultError) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
-
-// A summary of an asynchronous operation in a namespace.
-type OperationSummary struct {
-	// The token to use when polling the operation.
-	Token string `json:"token" api:"required"`
-	// The time at which the operation started.
-	StartTime time.Time `json:"start_time" api:"required" format:"date-time"`
-	// The last recorded status. Finished operations may have succeeded or failed.
-	//
-	// Any of "running", "finished".
-	Status OperationSummaryStatus `json:"status" api:"required"`
-	// The kind of operation, such as copy_from_namespace or recall.
-	Type string `json:"type" api:"required"`
-	// The time at which the operation finished. Only present for finished operations.
-	FinishTime time.Time `json:"finish_time" format:"date-time"`
-	// A freeform description of the operation's progress. Only running operations may
-	// include this field, and its format may change.
-	Progress string `json:"progress"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		Token       respjson.Field
-		StartTime   respjson.Field
-		Status      respjson.Field
-		Type        respjson.Field
-		FinishTime  respjson.Field
-		Progress    respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r OperationSummary) RawJSON() string { return r.JSON.raw }
-func (r *OperationSummary) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// The last recorded status. Finished operations may have succeeded or failed.
-type OperationSummaryStatus string
-
-const (
-	OperationSummaryStatusRunning  OperationSummaryStatus = "running"
-	OperationSummaryStatusFinished OperationSummaryStatus = "finished"
-)
 
 // Configuration for namespace pinning.
 type PinningConfig struct {
