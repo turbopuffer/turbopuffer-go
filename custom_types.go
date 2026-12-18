@@ -8,8 +8,70 @@ type AggregateBy interface {
 	sealed_AggregateBy()
 }
 
-func (v AggregateByCount) sealed_AggregateBy() {}
-func (v AggregateBySum) sealed_AggregateBy()   {}
+func (v AggregateByCount) sealed_AggregateBy()            {}
+func (v AggregateBySum) sealed_AggregateBy()              {}
+func (v AggregateByAvg) sealed_AggregateBy()              {}
+func (v AggregateByMin) sealed_AggregateBy()              {}
+func (v AggregateByMax) sealed_AggregateBy()              {}
+func (v AggregateByApproxPercentile) sealed_AggregateBy() {}
+func (v AggregateByDistinct) sealed_AggregateBy()         {}
+func (v AggregateByCountDistinct) sealed_AggregateBy()    {}
+
+type AggregateByApproxPercentile struct {
+	attr     AggregateExpr
+	quantile float64
+}
+
+func NewAggregateByApproxPercentile(
+	attr string,
+	quantile float64,
+) AggregateByApproxPercentile {
+	return AggregateByApproxPercentile{
+		AggregateExprAttr(attr),
+		quantile,
+	}
+}
+func NewAggregateByApproxPercentileExpr(
+	attr AggregateExpr,
+	quantile float64,
+) AggregateByApproxPercentile {
+	return AggregateByApproxPercentile{
+		attr,
+		quantile,
+	}
+}
+func (v AggregateByApproxPercentile) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"ApproxPercentile",
+		v.attr,
+		v.quantile,
+	})
+}
+
+type AggregateByAvg struct {
+	attr AggregateExpr
+}
+
+func NewAggregateByAvg(
+	attr string,
+) AggregateByAvg {
+	return AggregateByAvg{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByAvgExpr(
+	attr AggregateExpr,
+) AggregateByAvg {
+	return AggregateByAvg{
+		attr,
+	}
+}
+func (v AggregateByAvg) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Avg",
+		v.attr,
+	})
+}
 
 type AggregateByCount struct {
 }
@@ -23,12 +85,119 @@ func (v AggregateByCount) MarshalJSON() ([]byte, error) {
 	})
 }
 
+type AggregateByCountDistinct struct {
+	attr AggregateExpr
+}
+
+func NewAggregateByCountDistinct(
+	attr string,
+) AggregateByCountDistinct {
+	return AggregateByCountDistinct{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByCountDistinctExpr(
+	attr AggregateExpr,
+) AggregateByCountDistinct {
+	return AggregateByCountDistinct{
+		attr,
+	}
+}
+func (v AggregateByCountDistinct) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"CountDistinct",
+		v.attr,
+	})
+}
+
+type AggregateByDistinct struct {
+	attr AggregateExpr
+}
+
+func NewAggregateByDistinct(
+	attr string,
+) AggregateByDistinct {
+	return AggregateByDistinct{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByDistinctExpr(
+	attr AggregateExpr,
+) AggregateByDistinct {
+	return AggregateByDistinct{
+		attr,
+	}
+}
+func (v AggregateByDistinct) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Distinct",
+		v.attr,
+	})
+}
+
+type AggregateByMax struct {
+	attr AggregateExpr
+}
+
+func NewAggregateByMax(
+	attr string,
+) AggregateByMax {
+	return AggregateByMax{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByMaxExpr(
+	attr AggregateExpr,
+) AggregateByMax {
+	return AggregateByMax{
+		attr,
+	}
+}
+func (v AggregateByMax) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Max",
+		v.attr,
+	})
+}
+
+type AggregateByMin struct {
+	attr AggregateExpr
+}
+
+func NewAggregateByMin(
+	attr string,
+) AggregateByMin {
+	return AggregateByMin{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByMinExpr(
+	attr AggregateExpr,
+) AggregateByMin {
+	return AggregateByMin{
+		attr,
+	}
+}
+func (v AggregateByMin) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Min",
+		v.attr,
+	})
+}
+
 type AggregateBySum struct {
-	attr string
+	attr AggregateExpr
 }
 
 func NewAggregateBySum(
 	attr string,
+) AggregateBySum {
+	return AggregateBySum{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateBySumExpr(
+	attr AggregateExpr,
 ) AggregateBySum {
 	return AggregateBySum{
 		attr,
@@ -40,6 +209,259 @@ func (v AggregateBySum) MarshalJSON() ([]byte, error) {
 		v.attr,
 	})
 }
+
+type AggregateExpr interface {
+	sealed_AggregateExpr()
+}
+
+func (v AggregateExprAttr) sealed_AggregateExpr()      {}
+func (v AggregateExprDateTrunc) sealed_AggregateExpr() {}
+func (v AggregateExprDatePart) sealed_AggregateExpr()  {}
+func (v AggregateExprAdd) sealed_AggregateExpr()       {}
+func (v AggregateExprSub) sealed_AggregateExpr()       {}
+func (v AggregateExprMul) sealed_AggregateExpr()       {}
+func (v AggregateExprDiv) sealed_AggregateExpr()       {}
+func (v AggregateExprLeast) sealed_AggregateExpr()     {}
+func (v AggregateExprGreatest) sealed_AggregateExpr()  {}
+func (v AggregateExprCast) sealed_AggregateExpr()      {}
+
+type AggregateExprAdd struct {
+	f1 AggregateExprOperand
+	f2 AggregateExprOperand
+}
+
+func NewAggregateExprAdd(
+	f1 AggregateExprOperand,
+	f2 AggregateExprOperand,
+) AggregateExprAdd {
+	return AggregateExprAdd{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprAdd) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Add",
+		v.f1,
+		v.f2,
+	})
+}
+
+type AggregateExprAttr string
+
+func NewAggregateExprAttr(value string) AggregateExprAttr {
+	return AggregateExprAttr(value)
+}
+func (v AggregateExprAttr) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal(string(v))
+}
+
+type AggregateExprCast struct {
+	f1 NumericType
+	f2 AggregateExpr
+}
+
+func NewAggregateExprCast(
+	f1 NumericType,
+	f2 AggregateExpr,
+) AggregateExprCast {
+	return AggregateExprCast{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprCast) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Cast",
+		v.f1,
+		v.f2,
+	})
+}
+
+type AggregateExprDatePart struct {
+	f1 DateUnit
+	f2 AggregateExpr
+}
+
+func NewAggregateExprDatePart(
+	f1 DateUnit,
+	f2 AggregateExpr,
+) AggregateExprDatePart {
+	return AggregateExprDatePart{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprDatePart) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"DatePart",
+		v.f1,
+		v.f2,
+	})
+}
+
+type AggregateExprDateTrunc struct {
+	f1 DateUnit
+	f2 AggregateExpr
+}
+
+func NewAggregateExprDateTrunc(
+	f1 DateUnit,
+	f2 AggregateExpr,
+) AggregateExprDateTrunc {
+	return AggregateExprDateTrunc{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprDateTrunc) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"DateTrunc",
+		v.f1,
+		v.f2,
+	})
+}
+
+type AggregateExprDiv struct {
+	f1 AggregateExprOperand
+	f2 AggregateExprOperand
+}
+
+func NewAggregateExprDiv(
+	f1 AggregateExprOperand,
+	f2 AggregateExprOperand,
+) AggregateExprDiv {
+	return AggregateExprDiv{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprDiv) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Div",
+		v.f1,
+		v.f2,
+	})
+}
+
+type AggregateExprGreatest struct {
+	f1 AggregateExprOperand
+	f2 AggregateExprOperand
+}
+
+func NewAggregateExprGreatest(
+	f1 AggregateExprOperand,
+	f2 AggregateExprOperand,
+) AggregateExprGreatest {
+	return AggregateExprGreatest{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprGreatest) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Greatest",
+		v.f1,
+		v.f2,
+	})
+}
+
+type AggregateExprLeast struct {
+	f1 AggregateExprOperand
+	f2 AggregateExprOperand
+}
+
+func NewAggregateExprLeast(
+	f1 AggregateExprOperand,
+	f2 AggregateExprOperand,
+) AggregateExprLeast {
+	return AggregateExprLeast{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprLeast) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Least",
+		v.f1,
+		v.f2,
+	})
+}
+
+type AggregateExprMul struct {
+	f1 AggregateExprOperand
+	f2 AggregateExprOperand
+}
+
+func NewAggregateExprMul(
+	f1 AggregateExprOperand,
+	f2 AggregateExprOperand,
+) AggregateExprMul {
+	return AggregateExprMul{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprMul) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Mul",
+		v.f1,
+		v.f2,
+	})
+}
+
+type AggregateExprOperand interface {
+	sealed_AggregateExprOperand()
+}
+
+func (v AggregateExprAttr) sealed_AggregateExprOperand()           {}
+func (v AggregateExprDateTrunc) sealed_AggregateExprOperand()      {}
+func (v AggregateExprDatePart) sealed_AggregateExprOperand()       {}
+func (v AggregateExprAdd) sealed_AggregateExprOperand()            {}
+func (v AggregateExprSub) sealed_AggregateExprOperand()            {}
+func (v AggregateExprMul) sealed_AggregateExprOperand()            {}
+func (v AggregateExprDiv) sealed_AggregateExprOperand()            {}
+func (v AggregateExprLeast) sealed_AggregateExprOperand()          {}
+func (v AggregateExprGreatest) sealed_AggregateExprOperand()       {}
+func (v AggregateExprCast) sealed_AggregateExprOperand()           {}
+func (v AggregateExprOperandLiteral) sealed_AggregateExprOperand() {}
+
+type AggregateExprOperandLiteral float64
+
+func NewAggregateExprOperandLiteral(value float64) AggregateExprOperandLiteral {
+	return AggregateExprOperandLiteral(value)
+}
+
+type AggregateExprSub struct {
+	f1 AggregateExprOperand
+	f2 AggregateExprOperand
+}
+
+func NewAggregateExprSub(
+	f1 AggregateExprOperand,
+	f2 AggregateExprOperand,
+) AggregateExprSub {
+	return AggregateExprSub{
+		f1,
+		f2,
+	}
+}
+func (v AggregateExprSub) MarshalJSON() ([]byte, error) {
+	return shimjson.Marshal([]any{
+		"Sub",
+		v.f1,
+		v.f2,
+	})
+}
+
+type DateUnit string
+
+const (
+	DateUnitSecond DateUnit = "second"
+	DateUnitMinute DateUnit = "minute"
+	DateUnitHour   DateUnit = "hour"
+	DateUnitDay    DateUnit = "day"
+)
 
 type Expr interface {
 	sealed_Expr()
@@ -1079,6 +1501,16 @@ type GroupByFunction interface {
 }
 
 func (v GroupByFunctionForEachUnique) sealed_GroupByFunction() {}
+func (v AggregateExprAttr) sealed_GroupByFunction()            {}
+func (v AggregateExprDateTrunc) sealed_GroupByFunction()       {}
+func (v AggregateExprDatePart) sealed_GroupByFunction()        {}
+func (v AggregateExprAdd) sealed_GroupByFunction()             {}
+func (v AggregateExprSub) sealed_GroupByFunction()             {}
+func (v AggregateExprMul) sealed_GroupByFunction()             {}
+func (v AggregateExprDiv) sealed_GroupByFunction()             {}
+func (v AggregateExprLeast) sealed_GroupByFunction()           {}
+func (v AggregateExprGreatest) sealed_GroupByFunction()        {}
+func (v AggregateExprCast) sealed_GroupByFunction()            {}
 
 type GroupByFunctionForEachUnique struct {
 	attr string
@@ -1097,6 +1529,14 @@ func (v GroupByFunctionForEachUnique) MarshalJSON() ([]byte, error) {
 		v.attr,
 	})
 }
+
+type NumericType string
+
+const (
+	NumericTypeInt   NumericType = "int"
+	NumericTypeUint  NumericType = "uint"
+	NumericTypeFloat NumericType = "float"
+)
 
 type RankBy interface {
 	sealed_RankBy()
