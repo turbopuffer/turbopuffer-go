@@ -23,6 +23,15 @@ type AggregateByApproxPercentile struct {
 }
 
 func NewAggregateByApproxPercentile(
+	attr string,
+	quantile float64,
+) AggregateByApproxPercentile {
+	return AggregateByApproxPercentile{
+		AggregateExprAttr(attr),
+		quantile,
+	}
+}
+func NewAggregateByApproxPercentileExpr(
 	attr AggregateExpr,
 	quantile float64,
 ) AggregateByApproxPercentile {
@@ -44,6 +53,13 @@ type AggregateByAvg struct {
 }
 
 func NewAggregateByAvg(
+	attr string,
+) AggregateByAvg {
+	return AggregateByAvg{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByAvgExpr(
 	attr AggregateExpr,
 ) AggregateByAvg {
 	return AggregateByAvg{
@@ -74,6 +90,13 @@ type AggregateByCountDistinct struct {
 }
 
 func NewAggregateByCountDistinct(
+	attr string,
+) AggregateByCountDistinct {
+	return AggregateByCountDistinct{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByCountDistinctExpr(
 	attr AggregateExpr,
 ) AggregateByCountDistinct {
 	return AggregateByCountDistinct{
@@ -92,6 +115,13 @@ type AggregateByDistinct struct {
 }
 
 func NewAggregateByDistinct(
+	attr string,
+) AggregateByDistinct {
+	return AggregateByDistinct{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByDistinctExpr(
 	attr AggregateExpr,
 ) AggregateByDistinct {
 	return AggregateByDistinct{
@@ -110,6 +140,13 @@ type AggregateByMax struct {
 }
 
 func NewAggregateByMax(
+	attr string,
+) AggregateByMax {
+	return AggregateByMax{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByMaxExpr(
 	attr AggregateExpr,
 ) AggregateByMax {
 	return AggregateByMax{
@@ -128,6 +165,13 @@ type AggregateByMin struct {
 }
 
 func NewAggregateByMin(
+	attr string,
+) AggregateByMin {
+	return AggregateByMin{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateByMinExpr(
 	attr AggregateExpr,
 ) AggregateByMin {
 	return AggregateByMin{
@@ -146,6 +190,13 @@ type AggregateBySum struct {
 }
 
 func NewAggregateBySum(
+	attr string,
+) AggregateBySum {
+	return AggregateBySum{
+		AggregateExprAttr(attr),
+	}
+}
+func NewAggregateBySumExpr(
 	attr AggregateExpr,
 ) AggregateBySum {
 	return AggregateBySum{

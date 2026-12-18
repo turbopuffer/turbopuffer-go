@@ -28,17 +28,18 @@ func TestAggregateExpressionsRequestBody(t *testing.T) {
 	ns := client.Namespace("ns")
 	_, err := ns.Query(context.Background(), NamespaceQueryParams{
 		AggregateBy: map[string]AggregateBy{
-			"count": NewAggregateByCount(),
-			"total": NewAggregateBySum(NewAggregateExprAttr("price")),
-			"avg_duration_ms": NewAggregateByAvg(NewAggregateExprSub(
+			"count":      NewAggregateByCount(),
+			"total":      NewAggregateBySum("price"),
+			"total_expr": NewAggregateBySumExpr(NewAggregateExprAttr("price")),
+			"avg_duration_ms": NewAggregateByAvgExpr(NewAggregateExprSub(
 				NewAggregateExprAttr("finished_at"),
 				NewAggregateExprAttr("created_at"),
 			)),
-			"p99": NewAggregateByApproxPercentile(NewAggregateExprMul(
+			"p99": NewAggregateByApproxPercentileExpr(NewAggregateExprMul(
 				NewAggregateExprAttr("price"),
 				NewAggregateExprOperandLiteral(100),
 			), 0.99),
-			"bonus": NewAggregateBySum(NewAggregateExprAdd(
+			"bonus": NewAggregateBySumExpr(NewAggregateExprAdd(
 				NewAggregateExprAttr("quantity"),
 				NewAggregateExprCast(NumericTypeInt, NewAggregateExprAttr("bonus")),
 			)),
@@ -61,6 +62,7 @@ func TestAggregateExpressionsRequestBody(t *testing.T) {
 		"aggregate_by": {
 			"count": ["Count"],
 			"total": ["Sum", "price"],
+			"total_expr": ["Sum", "price"],
 			"avg_duration_ms": ["Avg", ["Sub", "finished_at", "created_at"]],
 			"p99": ["ApproxPercentile", ["Mul", "price", 100], 0.99],
 			"bonus": ["Sum", ["Add", "quantity", ["Cast", "int", "bonus"]]]
