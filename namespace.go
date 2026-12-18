@@ -865,7 +865,8 @@ type CopyFromNamespaceOperationRunning struct {
 	// A freeform description of the operation's progress. May be absent, and its
 	// format may change.
 	Progress string `json:"progress"`
-	// Percentage of work completed. May be absent.
+	// A best-effort estimation of the percentage of work completed, from 0 to 100. May
+	// not be present.
 	ProgressPercent float64 `json:"progress_percent"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
