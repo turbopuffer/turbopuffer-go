@@ -233,12 +233,13 @@ func (d *decoderBuilder) newTypeDecoder(t reflect.Type) decoderFunc {
 				return fmt.Errorf("apijson: unexpected invalid value %+#v", value)
 			}
 			if node.Type == gjson.Number {
-				// CUSTOM CODE: when decoding a number into `any`, use
-				// `json.Number` instead of the default `float64`. Attributes
-				// might be uints, which can exceed the range of `float64`.
+				// Decode a number into `any` as `respjson.Number` instead of
+				// `float64`, which can't represent every large integer exactly.
 				value.Set(reflect.ValueOf(respjson.Number(node.Raw)))
-			} else if node.Value() != nil && value.CanSet() {
-				value.Set(reflect.ValueOf(node.Value()))
+			} else if node.IsArray() && value.CanSet() {
+				value.Set(reflect.ValueOf(decodeAnyArray(node)))
+			} else if decoded := node.Value(); decoded != nil && value.CanSet() {
+				value.Set(reflect.ValueOf(decoded))
 			}
 			return nil
 		}
@@ -253,7 +254,9 @@ func (d *decoderBuilder) newMapDecoder(t reflect.Type) decoderFunc {
 	itemDecoder := d.typeDecoder(itemType)
 
 	return func(node gjson.Result, value reflect.Value, state *decoderState) (err error) {
-		mapValue := reflect.MakeMapWithSize(t, len(node.Map()))
+		// Don't size the map with len(node.Map()), which parses the whole object a
+		// second time just to count its keys.
+		mapValue := reflect.MakeMap(t)
 
 		node.ForEach(func(key, value gjson.Result) bool {
 			// It's fine for us to just use `ValueOf` here because the key types will
@@ -442,62 +445,69 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 		}
 		untypedExtraFields := map[string]Field{}
 
-		for fieldName, itemNode := range node.Map() {
-			df, explicit := decoderFields[fieldName]
-			var (
-				dest reflect.Value
-				fn   decoderFunc
-				meta Field
-			)
-			if explicit {
-				fn = df.fn
-				dest = value.FieldByIndex(df.idx)
-			}
-			if !explicit && extraDecoder != nil {
-				dest = reflect.New(typedExtraType.Elem()).Elem()
-				fn = extraDecoder.fn
-			}
-
-			isValid := false
-			if dest.IsValid() && itemNode.Type != gjson.Null {
-				err = fn(itemNode, dest, state)
-				if err == nil {
-					isValid = true
+		// Iterate with ForEach rather than ranging over node.Map(), which builds an
+		// intermediate map by parsing the whole object before iterating it again.
+		// node.Map() ignores anything that isn't an object, so do the same here.
+		if node.IsObject() {
+			node.ForEach(func(key, itemNode gjson.Result) bool {
+				fieldName := key.String()
+				df, explicit := decoderFields[fieldName]
+				var (
+					dest reflect.Value
+					fn   decoderFunc
+					meta Field
+				)
+				if explicit {
+					fn = df.fn
+					dest = value.FieldByIndex(df.idx)
 				}
-			}
-
-			// Handle null [param.Opt]
-			if itemNode.Type == gjson.Null && dest.IsValid() && dest.Type().Implements(reflect.TypeOf((*param.Optional)(nil)).Elem()) {
-				_ = dest.Addr().Interface().(json.Unmarshaler).UnmarshalJSON([]byte(itemNode.Raw))
-				continue
-			}
-
-			if itemNode.Type == gjson.Null {
-				meta = Field{
-					raw:    itemNode.Raw,
-					status: null,
+				if !explicit && extraDecoder != nil {
+					dest = reflect.New(typedExtraType.Elem()).Elem()
+					fn = extraDecoder.fn
 				}
-			} else if !isValid {
-				meta = Field{
-					raw:    itemNode.Raw,
-					status: invalid,
-				}
-			} else if isValid {
-				meta = Field{
-					raw:    itemNode.Raw,
-					status: valid,
-				}
-			}
 
-			if explicit {
-				setMetadataSubField(value, df.idx, df.goname, meta)
-			}
-			if !explicit {
-				untypedExtraFields[fieldName] = meta
-			}
-			if !explicit && extraDecoder != nil {
-				typedExtraFields.SetMapIndex(reflect.ValueOf(fieldName), dest)
-			}
+				isValid := false
+				if dest.IsValid() && itemNode.Type != gjson.Null {
+					err = fn(itemNode, dest, state)
+					if err == nil {
+						isValid = true
+					}
+				}
+
+				// Handle null [param.Opt]
+				if itemNode.Type == gjson.Null && dest.IsValid() && dest.Type().Implements(reflect.TypeOf((*param.Optional)(nil)).Elem()) {
+					_ = dest.Addr().Interface().(json.Unmarshaler).UnmarshalJSON([]byte(itemNode.Raw))
+					return true
+				}
+
+				if itemNode.Type == gjson.Null {
+					meta = Field{
+						raw:    itemNode.Raw,
+						status: null,
+					}
+				} else if !isValid {
+					meta = Field{
+						raw:    itemNode.Raw,
+						status: invalid,
+					}
+				} else if isValid {
+					meta = Field{
+						raw:    itemNode.Raw,
+						status: valid,
+					}
+				}
+
+				if explicit {
+					setMetadataSubField(value, df.idx, df.goname, meta)
+				}
+				if !explicit {
+					untypedExtraFields[fieldName] = meta
+				}
+				if !explicit && extraDecoder != nil {
+					typedExtraFields.SetMapIndex(reflect.ValueOf(fieldName), dest)
+				}
+				return true
+			})
 		}
 
 		if extraDecoder != nil && typedExtraFields.Len() > 0 {
