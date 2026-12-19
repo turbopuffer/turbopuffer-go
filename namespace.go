@@ -203,8 +203,8 @@ func (r *NamespaceService) MultiQuery(ctx context.Context, params NamespaceMulti
 	return res, err
 }
 
-// Retrieve the current status of an asynchronous operation and its result once it
-// finishes. Requires an API key with the `read` role. See
+// Retrieve the current status of an asynchronous operation, including the result
+// of finished operations. Requires an API key with the `read` role. See
 // https://turbopuffer.com/docs/operations.
 func (r *NamespaceService) Operation(ctx context.Context, token string, query NamespaceOperationParams, opts ...option.RequestOption) (res *Operation, err error) {
 	opts = slices.Concat(r.Options, opts)
@@ -228,8 +228,7 @@ func (r *NamespaceService) Operation(ctx context.Context, token string, query Na
 
 // List running and recently finished asynchronous operations in a namespace,
 // ordered by start time. Requires an API key with admin permissions. The list
-// omits the `result` field, even for finished operations. Poll an individual
-// operation by token for its result.
+// omits the `result` field, poll a finished operation by token for its result.
 func (r *NamespaceService) Operations(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) (res *pagination.OperationPage[Operation], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
@@ -258,8 +257,7 @@ func (r *NamespaceService) Operations(ctx context.Context, params NamespaceOpera
 
 // List running and recently finished asynchronous operations in a namespace,
 // ordered by start time. Requires an API key with admin permissions. The list
-// omits the `result` field, even for finished operations. Poll an individual
-// operation by token for its result.
+// omits the `result` field, poll a finished operation by token for its result.
 func (r *NamespaceService) OperationsAutoPaging(ctx context.Context, params NamespaceOperationsParams, opts ...option.RequestOption) *pagination.OperationPageAutoPager[Operation] {
 	return pagination.NewOperationPageAutoPager(r.Operations(ctx, params, opts...))
 }
@@ -937,7 +935,7 @@ type CopyFromNamespaceOperationRunning struct {
 	// A best-effort estimation of the percentage of work completed, from 0 to 100. May
 	// not be present.
 	ProgressPercent float64 `json:"progress_percent"`
-	// The kind of operation identified by the token.
+	// The kind of operation. Always copy_from_namespace for copies.
 	Type string `json:"type"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -969,7 +967,7 @@ type CopyFromNamespaceOperationFinished struct {
 	Status    constant.Finished `json:"status" default:"finished"`
 	// The token to use when polling the operation.
 	Token string `json:"token"`
-	// The kind of operation identified by the token.
+	// The kind of operation. Always copy_from_namespace for copies.
 	Type string `json:"type"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1876,13 +1874,12 @@ func (r *NamespaceMetadataPatchParam) UnmarshalJSON(data []byte) error {
 type Operation struct {
 	// The token to use when polling the operation.
 	Token string `json:"token" api:"required"`
-	// The time at which the operation started.
-	StartTime time.Time `json:"start_time" api:"required" format:"date-time"`
 	// The last recorded status. Finished operations may have succeeded or failed.
 	//
 	// Any of "running", "finished".
 	Status OperationStatus `json:"status" api:"required"`
-	// The kind of operation, such as copy_from_namespace or recall.
+	// The kind of operation, such as copy_from_namespace or recall. New types may be
+	// added in the future.
 	Type string `json:"type" api:"required"`
 	// The time at which the operation finished. Only present for finished operations.
 	FinishTime time.Time `json:"finish_time" format:"date-time"`
@@ -1896,16 +1893,18 @@ type Operation struct {
 	// The result of the operation. Only included when polling a finished operation by
 	// token.
 	Result OperationResult `json:"result"`
+	// The time at which the operation started.
+	StartTime time.Time `json:"start_time" format:"date-time"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Token           respjson.Field
-		StartTime       respjson.Field
 		Status          respjson.Field
 		Type            respjson.Field
 		FinishTime      respjson.Field
 		Progress        respjson.Field
 		ProgressPercent respjson.Field
 		Result          respjson.Field
+		StartTime       respjson.Field
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
