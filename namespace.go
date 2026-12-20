@@ -1555,6 +1555,9 @@ const (
 type LimitParam struct {
 	// Limits the total number of documents returned.
 	Total int64 `json:"total" api:"required"`
+	// Maximum vector distance for returned results (inclusive). Only for vector
+	// `rank_by`.
+	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Limits the number of documents with the same value for a set of attributes (the
 	// "limit key") that can appear in the results.
 	Per LimitPerParam `json:"per,omitzero"`
@@ -2717,9 +2720,6 @@ type NamespaceDeleteAllParams struct {
 
 type NamespaceExplainQueryParams struct {
 	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
-	// Maximum vector distance for returned results (inclusive). Only for vector
-	// `rank_by`.
-	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
 	Offset param.Opt[int64] `json:"offset,omitzero"`
@@ -2906,9 +2906,6 @@ func (r *NamespaceMultiQueryParams) UnmarshalJSON(data []byte) error {
 
 // Query, filter, full-text search and vector search documents.
 type NamespaceMultiQueryParamsQuery struct {
-	// Maximum vector distance for returned results (inclusive). Only for vector
-	// `rank_by`.
-	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
 	Offset param.Opt[int64] `json:"offset,omitzero"`
@@ -3056,9 +3053,6 @@ type NamespacePollCopyFromParams struct {
 
 type NamespaceQueryParams struct {
 	Namespace param.Opt[string] `path:"namespace,omitzero" api:"required" json:"-"`
-	// Maximum vector distance for returned results (inclusive). Only for vector
-	// `rank_by`.
-	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Number of documents to skip before returning results. Supported only in v2
 	// queries with an explicit `rank_by` and `top_k` or `limit`.
 	Offset param.Opt[int64] `json:"offset,omitzero"`
