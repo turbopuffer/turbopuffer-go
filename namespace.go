@@ -1597,6 +1597,9 @@ const (
 type LimitParam struct {
 	// Limits the total number of documents returned.
 	Total int64 `json:"total" api:"required"`
+	// Maximum vector distance for returned results (inclusive). Only for vector
+	// `rank_by`.
+	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Limits the number of documents with the same value for a set of attributes (the
 	// "limit key") that can appear in the results.
 	Per LimitPerParam `json:"per,omitzero"`
