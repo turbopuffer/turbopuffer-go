@@ -132,7 +132,8 @@ func TestNamespaceExplainQueryWithOptionalParams(t *testing.T) {
 			Bool: turbopuffer.Bool(true),
 		},
 		Limit: turbopuffer.LimitParam{
-			Total: 0,
+			Total:       0,
+			MaxDistance: turbopuffer.Float(0),
 			Per: turbopuffer.LimitPerParam{
 				Attributes: []string{"string"},
 				Limit:      0,
@@ -233,7 +234,8 @@ func TestNamespaceMultiQueryWithOptionalParams(t *testing.T) {
 				Bool: turbopuffer.Bool(true),
 			},
 			Limit: turbopuffer.LimitParam{
-				Total: 0,
+				Total:       0,
+				MaxDistance: turbopuffer.Float(0),
 				Per: turbopuffer.LimitPerParam{
 					Attributes: []string{"string"},
 					Limit:      0,
@@ -324,7 +326,8 @@ func TestNamespaceQueryWithOptionalParams(t *testing.T) {
 			Bool: turbopuffer.Bool(true),
 		},
 		Limit: turbopuffer.LimitParam{
-			Total: 0,
+			Total:       0,
+			MaxDistance: turbopuffer.Float(0),
 			Per: turbopuffer.LimitPerParam{
 				Attributes: []string{"string"},
 				Limit:      0,
