@@ -2751,7 +2751,7 @@ type NamespaceExplainQueryParams struct {
 	// sets how many candidates to retrieve before reranking.
 	Limit LimitParam `json:"limit,omitzero"`
 	// Alias of `rank_by`. Only one of the two can be set.
-	OrderBy any `json:"order_by,omitzero"`
+	OrderBy RankBy `json:"order_by,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy RankBy `json:"rank_by,omitzero"`
 	// The encoding to use for vectors in the response. Defaults to `float`.
@@ -3088,7 +3088,7 @@ type NamespaceQueryParams struct {
 	// sets how many candidates to retrieve before reranking.
 	Limit LimitParam `json:"limit,omitzero"`
 	// Alias of `rank_by`. Only one of the two can be set.
-	OrderBy any `json:"order_by,omitzero"`
+	OrderBy RankBy `json:"order_by,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy RankBy `json:"rank_by,omitzero"`
 	// Rerank retrieved candidates with a model.
