@@ -173,6 +173,36 @@ func TestRequestObserver(t *testing.T) {
 	checkOrdered(t, mark{"SendBegin", timings.SendBegin}, mark{"SendEnd", timings.SendEnd})
 }
 
+func TestRequestObserverNoDestination(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(writeAttempt))
+	defer srv.Close()
+
+	// A discarded body finishes the request, and frees its connection for the next one.
+	rec := &recorder{}
+	for i := 0; i < 2; i++ {
+		if err := executeObserved(srv, rec, nil); err != nil {
+			t.Fatalf("unexpected error: %s", err)
+		}
+	}
+	rec.checkEvents(t, "start", "before 0", "after 0", "finish", "start", "before 0", "after 0", "finish")
+	first, second := rec.results[0], rec.results[1]
+	if first.Error != nil || first.Parsed != nil || first.Timings.BodyEnd.IsZero() || !first.Timings.DeserializeBegin.IsZero() {
+		t.Errorf("unexpected request result: %+v", first)
+	}
+	if second.Timings.Reused == nil || !*second.Timings.Reused {
+		t.Error("expected the second request to reuse the connection")
+	}
+
+	// A body the caller reads itself doesn't finish.
+	rec = &recorder{}
+	var raw *http.Response
+	if err := executeObserved(srv, rec, nil, option.WithResponseInto(&raw)); err != nil {
+		t.Fatalf("unexpected error: %s", err)
+	}
+	defer raw.Body.Close()
+	rec.checkEvents(t, "start", "before 0", "after 0")
+}
+
 func TestRequestObserverReplacedResponse(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(writeAttempt))
 	defer srv.Close()
