@@ -1597,6 +1597,9 @@ const (
 type LimitParam struct {
 	// Limits the total number of documents returned.
 	Total int64 `json:"total" api:"required"`
+	// Maximum vector distance for returned results (inclusive). Only for vector
+	// `rank_by`.
+	MaxDistance param.Opt[float64] `json:"max_distance,omitzero"`
 	// Limits the number of documents with the same value for a set of attributes (the
 	// "limit key") that can appear in the results.
 	Per LimitPerParam `json:"per,omitzero"`
@@ -2825,6 +2828,8 @@ type NamespaceExplainQueryParams struct {
 	// how many documents share the same attribute values. With a model `rerank_by`,
 	// sets how many candidates to retrieve before reranking.
 	Limit LimitParam `json:"limit,omitzero"`
+	// Alias of `rank_by`. Only one of the two can be set.
+	OrderBy any `json:"order_by,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy any `json:"rank_by,omitzero"`
 	// The encoding to use for vectors in the response. Defaults to `float`.
@@ -3009,6 +3014,8 @@ type NamespaceMultiQueryParamsQuery struct {
 	// how many documents share the same attribute values. With a model `rerank_by`,
 	// sets how many candidates to retrieve before reranking.
 	Limit LimitParam `json:"limit,omitzero"`
+	// Alias of `rank_by`. Only one of the two can be set.
+	OrderBy any `json:"order_by,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy any `json:"rank_by,omitzero"`
 	paramObj
@@ -3158,6 +3165,8 @@ type NamespaceQueryParams struct {
 	// how many documents share the same attribute values. With a model `rerank_by`,
 	// sets how many candidates to retrieve before reranking.
 	Limit LimitParam `json:"limit,omitzero"`
+	// Alias of `rank_by`. Only one of the two can be set.
+	OrderBy any `json:"order_by,omitzero"`
 	// How to rank the documents in the namespace.
 	RankBy any `json:"rank_by,omitzero"`
 	// Rerank retrieved candidates with a model.

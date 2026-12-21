@@ -132,13 +132,15 @@ func TestNamespaceExplainQueryWithOptionalParams(t *testing.T) {
 			Bool: turbopuffer.Bool(true),
 		},
 		Limit: turbopuffer.LimitParam{
-			Total: 0,
+			Total:       0,
+			MaxDistance: turbopuffer.Float(0),
 			Per: turbopuffer.LimitPerParam{
 				Attributes: []string{"string"},
 				Limit:      0,
 			},
 		},
 		Offset:         turbopuffer.Int(0),
+		OrderBy:        map[string]any{},
 		RankBy:         map[string]any{},
 		TopK:           turbopuffer.Int(0),
 		VectorEncoding: turbopuffer.VectorEncodingFloat,
@@ -232,15 +234,17 @@ func TestNamespaceMultiQueryWithOptionalParams(t *testing.T) {
 				Bool: turbopuffer.Bool(true),
 			},
 			Limit: turbopuffer.LimitParam{
-				Total: 0,
+				Total:       0,
+				MaxDistance: turbopuffer.Float(0),
 				Per: turbopuffer.LimitPerParam{
 					Attributes: []string{"string"},
 					Limit:      0,
 				},
 			},
-			Offset: turbopuffer.Int(0),
-			RankBy: map[string]any{},
-			TopK:   turbopuffer.Int(0),
+			Offset:  turbopuffer.Int(0),
+			OrderBy: map[string]any{},
+			RankBy:  map[string]any{},
+			TopK:    turbopuffer.Int(0),
 		}},
 		Consistency: turbopuffer.NamespaceMultiQueryParamsConsistency{
 			Strong: &turbopuffer.NamespaceMultiQueryParamsConsistencyStrong{},
@@ -322,14 +326,16 @@ func TestNamespaceQueryWithOptionalParams(t *testing.T) {
 			Bool: turbopuffer.Bool(true),
 		},
 		Limit: turbopuffer.LimitParam{
-			Total: 0,
+			Total:       0,
+			MaxDistance: turbopuffer.Float(0),
 			Per: turbopuffer.LimitPerParam{
 				Attributes: []string{"string"},
 				Limit:      0,
 			},
 		},
-		Offset: turbopuffer.Int(0),
-		RankBy: map[string]any{},
+		Offset:  turbopuffer.Int(0),
+		OrderBy: map[string]any{},
+		RankBy:  map[string]any{},
 		RerankBy: turbopuffer.RerankModelParams{
 			Attribute: "attribute",
 			Model:     "model",
