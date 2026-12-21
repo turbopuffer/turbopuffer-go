@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.12.0](https://github.com/turbopuffer/turbopuffer-go/compare/v2.11.0...v2.12.0) (2026-12-21)
+
+
+### Features
+
+* docs: add an error responses page ([c087779](https://github.com/turbopuffer/turbopuffer-go/commit/c0877791749564b65b814339181b4f4ee12cb50b))
+* spec: add order_by as an alias of rank_by ([2b6e14e](https://github.com/turbopuffer/turbopuffer-go/commit/2b6e14eb44e3db113b4ddd2f1449504c71fe1234))
+* support aggregate expressions and all aggregate functions ([#157](https://github.com/turbopuffer/turbopuffer-go/issues/157)) ([7cedcc0](https://github.com/turbopuffer/turbopuffer-go/commit/7cedcc07515506fb838954571215cc4843820054))
+* tpuf-engine: report percentage progress in `copy_from_namespace` ([4909361](https://github.com/turbopuffer/turbopuffer-go/commit/490936155d19088077ebbe40ede4a1ef4bed99e6))
+* type `order_by` as `RankBy` ([#158](https://github.com/turbopuffer/turbopuffer-go/issues/158)) ([426cfee](https://github.com/turbopuffer/turbopuffer-go/commit/426cfee26101c315cd94ad31c6f77c729feea49c))
+
+
+### Bug Fixes
+
+* preserve large integers in query result arrays. Integers at or beyond ±2^53 in a `[]any` now decode as `respjson.Number` instead of `float64`, so code that asserts `float64` on array elements must handle both types ([f1325ac](https://github.com/turbopuffer/turbopuffer-go/commit/f1325ac34238a2100f3923a9f96d32ef4dabf488))
+
 ## [2.11.0](https://github.com/turbopuffer/turbopuffer-go/compare/v2.10.0...v2.11.0) (2026-12-15)
 
 
