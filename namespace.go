@@ -69,7 +69,7 @@ func (r *NamespaceService) BranchFrom(ctx context.Context, params NamespaceBranc
 
 // Request cancellation of an asynchronous copy. Only `copy_from_namespace`
 // supports cancellation currently. Requires write access to the destination
-// namespace. Poll with the same token to check the outcome. A cancelled copy has
+// namespace. Poll with the same token to check the outcome. A canceled copy has
 // `result.error.status_code` set to 410. The copy can still succeed if it finishes
 // before cancellation takes effect. Cancellation does not undo committed writes or
 // their charges.
@@ -97,9 +97,9 @@ func (r *NamespaceService) CancelCopyFrom(ctx context.Context, token string, bod
 // namespace. Currently, only `copy_from_namespace` supports cancellation. Other
 // operation types return HTTP 400. The operation can finish before cancellation
 // takes effect. Poll with the same token until `status` is `finished`. If the
-// operation was cancelled, `result.error.status_code` is 410. Cancellation does
-// not undo committed writes or their charges. See
-// https://turbopuffer.com/docs/api-overview#cancelling-an-operation.
+// operation was canceled, `result.error.status_code` is 410. Cancellation does not
+// undo committed writes or their charges. See
+// https://turbopuffer.com/docs/api-overview#canceling-an-operation.
 func (r *NamespaceService) CancelOperation(ctx context.Context, token string, body NamespaceCancelOperationParams, opts ...option.RequestOption) (res *OperationCancellation, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -1899,7 +1899,7 @@ func (r *OperationCancellationAccepted) UnmarshalJSON(data []byte) error {
 
 // The operation has already finished (HTTP 200).
 type OperationCancellationFinished struct {
-	// The operation may have succeeded, failed, or been cancelled.
+	// The operation may have succeeded, failed, or been canceled.
 	Status constant.Ok `json:"status" default:"OK"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
